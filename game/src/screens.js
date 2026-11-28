@@ -129,6 +129,7 @@ export function stageShot(run, take) {
   run.mode = MODE_RUN;
   run.swing = 0.2;
   run.setAim(null);
+  if (take.line) run.say(take.line);
   if (take.lost) {
     run.walker.why = take.lost;
     run.walker.dead = true;

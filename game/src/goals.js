@@ -40,7 +40,7 @@ export function createGoals(world, hero) {
       if (!this.gateOpen() || walker.carry || remaining <= 0) return false;
       if (walker.x !== gate.by || walker.y !== gate.door) return false;
       remaining -= 1;
-      walker.clearHold();
+      walker.carry = false;
       return true;
     },
 

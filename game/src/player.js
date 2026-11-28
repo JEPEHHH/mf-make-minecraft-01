@@ -35,6 +35,11 @@ export function createWalker(hero) {
       walker.ground = true;
     },
 
+    // The walker may set a block down without dropping it: a spell or the gate uses this.
+    clearHold() {
+      walker.carry = false;
+    },
+
     // Something stood on the head of the walker: it is carried while the walker stands there.
     land(kind) {
       walker.carry = true;

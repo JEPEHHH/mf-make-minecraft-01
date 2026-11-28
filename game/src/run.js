@@ -515,6 +515,7 @@ export function createRun(seed) {
   run.setAim = function setAim(cell) {
     run.aim = cell;
   };
+  run.say = say;
 
   run.pocketTiles = () => run.goals.pocketTiles;
   return run;

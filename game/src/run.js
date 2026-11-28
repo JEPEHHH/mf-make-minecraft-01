@@ -2,8 +2,8 @@
 // scene sits behind the title, the play and both end cards, so a screenshot of any card is a real frame
 // of the game and never a mock. Everything here is seeded: the same seed and the same moves make the
 // same picture.
-import { BEST_KEY, BLANK, CARRIED_TIME, CEIL_ROW, CHASM_HP, COLS, DAY_SECONDS, DUSK_SECONDS, GLYPH, MAX_RUNES,
-  ONEICLE_PER_BIND, ONEICLE_PER_SPIRAL, ROWS, RUNE_TIME, SHARD, SLY_EVERY, SPELL_WINDOW, STEP } from './config.js';
+import { BEST_KEY, BLANK, CARRIED_TIME, CEIL_ROW, CHASM_HP, COLS, DAY_SECONDS, DUSK_SECONDS, GLYPH, GLYPHS_PER_TURN,
+  MAX_RUNES, ROWS, RUNE_TIME, SHARD, SLY_EVERY, SPELL_WINDOW, STEP } from './config.js';
 import { createWalker } from './player.js';
 import { createSpells } from './spells.js';
 import { createCamera, GUTTER } from './camera.js';
@@ -137,6 +137,8 @@ export function createRun(seed) {
     return run.spells.list().length;
   }
 
+  // The gate pays from its own head, and only for an empty-handed walker: every oneicle left on the ground
+  // by a spiral or a fall waits there, it is never home for free.
   // The gate is the head of the hero pillar. A oneicle brought there is home the moment the walker stands
   // in it empty-handed and does not pick the oneicle back up.
   function tride() {
@@ -163,7 +165,6 @@ export function createRun(seed) {
     const glyph = Math.floor(Math.random() * 8);
     run.world.set(x, y, GLYPH, glyph);
     run.sway = 0.07;
-    run.spent += ONEICLE_PER_BIND;
     run.binds += 1;
     return glyph;
   }
@@ -258,7 +259,7 @@ export function createRun(seed) {
       sound.refuse();
       return;
     }
-    run.spent += ONEICLE_PER_SPIRAL;
+    run.spent += 1;
     // A oneicle on a head is dug out as well, so the walker may spiral by the gate's own door.
     if (kind === SHARD) {
       run.world.set(cell.x, head, BLANK);
@@ -275,24 +276,26 @@ export function createRun(seed) {
     say(`spiral: the head of pillar ${cell.x + 1} comes off`);
   };
 
-  // Space: cast the word on the head of the rune column, or fizzle the whole run away.
+  // Space: cast the word on the head of the rune column, or fizzle the whole column away.
   run.press = function press() {
     if (run.mode !== MODE_RUN) return;
     run.spells.prune();
-    if (runeCount() < 2) {
-      say('a word needs two glyphs');
+    const runes = run.spells.list();
+    if (runes.length < GLYPHS_PER_TURN) {
+      say(`a word is four glyphs, you have ${runes.length}`);
       sound.fizzle();
       return;
     }
     const spell = run.spells.cast();
     if (spell === null) {
-      say('no word there, the run is gone');
+      say('no word printed there, the column is spent');
       sound.fizzle();
       run.fizzles += 1;
       return;
     }
     run.casts += 1;
-    run.spent += spell.cost;
+    run.spent += spell.cost + GLYPHS_PER_TURN;
+    run.lastWord = spell;
     sound.spell();
     castSpell(spell);
     say(`${spell.label}: ${spell.blurb}`);

@@ -37,26 +37,25 @@ export const GLYPH_PALETTE = [
 export const PILLAR_TINT = '#8a7355';
 export const PLAYER_GREEN = '#d8e36a';
 
-// The eight spells, one per colour of the glyph palette: a name, the two-glyph word that fires it, and
-// what it does. The cost is how many left-over glyphs the word also burns off its column.
-const WORDS = ['0,1', '2,1', '3,2', '4,3', '5,4', '6,5', '7,6', '1,0'];
-export const SPELLS = [
-  { id: 'breach', label: 'Breach', cost: 3, blurb: 'punches open the wall beside you' },
-  { id: 'mend', label: 'Mend', cost: 2, blurb: 'repairs the walker under the hero column' },
-  { id: 'lift', label: 'Lift', cost: 4, blurb: 'hurls the walker three tiles up a shaft' },
-  { id: 'pierce', label: 'Pierce', cost: 1, blurb: 'drills a line three tiles down' },
-  { id: 'plank', label: 'Plank', cost: 2, blurb: 'sets a plank under the walker and keeps it' },
-  { id: 'purge', label: 'Purge', cost: 6, blurb: 'hurls the walker back to the hero column' },
-  { id: 'blaze', label: 'Blaze', cost: 5, blurb: 'melts a pocket of five blocks to a chasm' },
-  { id: 'quench', label: 'Quench', cost: 4, blurb: 'solidifies the chasm under the walker for good' },
-].map((spell, i) => ({ ...spell, glyph: i, word: WORDS[i] }));
+// The eight words, each four glyphs read off the head of the rune column, with what it does and the extra
+// glyphs past the word that pressing it burns. Colour is the thing to learn: fired clay opens, ash lifts,
+// bone carries, dusk sends home.
+export const WORDS = [
+  { id: 'breach', label: 'Breach', spell: '1010', cost: 2, blurb: 'punches the wall beside you open' },
+  { id: 'mend', label: 'Mend', spell: '2121', cost: 1, blurb: 'lifts the pile back out of your own gate' },
+  { id: 'lift', label: 'Lift', spell: '3232', cost: 3, blurb: 'hurls the walker three blocks up the shaft' },
+  { id: 'pierce', label: 'Pierce', spell: '4343', cost: 0, blurb: 'drills a line three blocks down' },
+  { id: 'plank', label: 'Plank', spell: '5454', cost: 1, blurb: 'sets a plank under you, and you carry it' },
+  { id: 'purge', label: 'Purge', spell: '6565', cost: 4, blurb: 'hurls the walker back to its own pillar' },
+  { id: 'blaze', label: 'Blaze', spell: '7676', cost: 3, blurb: 'melts the whole pillar to a chasm' },
+  { id: 'quench', label: 'Quench', spell: '0101', cost: 2, blurb: 'solidifies the chasm under you' },
+];
 
-export const SPELL_WINDOW = 78; // a run is read in the last fifteen seconds of blocks cast
+export const SPELL_WINDOW = 78; // a run is read in the last fifteen seconds of glyphs read
 export const RUNE_TIME = 10;
 export const CARRIED_TIME = 14;
 export const CHASM_HP = 4;
-export const ONEICLE_PER_SPIRAL = 3;
-export const ONEICLE_PER_BIND = 3;
+export const GLYPHS_PER_TURN = 4;
 
 export const DAY_SECONDS = 62;
 export const DUSK_SECONDS = 3.4;
@@ -90,8 +89,8 @@ export const BEST_KEY = 'sandcipher.best';
 export const TAKES = {
   title: { seed: 31 },
   play: { seed: 31, hero: 4, digs: '6:19,6:20,6:21,5:18,5:19,5:20,5:21,5:22', places: '4:27,4:26,4:25', runes: '0101' },
-  spell: { seed: 31, hero: 2, digs: '3:19,3:20,3:21,3:22,1:18,1:19,1:20,1:21,1:22', places: '2:26,2:25,2:24', runes: '4330', line: 'Pierce: a line three blocks down the shaft' },
-  gate: { seed: 31, hero: 5, digs: '5:19,5:20,5:21,5:22,6:20,6:21,6:22,6:23,6:24', places: '5:26,5:25,6:26,6:25', runes: '2121', line: 'Mend: a glyph in the gate, no oneicle comes through' },
-  lost: { seed: 31, hero: 3, lost: 'fell down the shaft', runes: '23' },
-  win: { seed: 31, hero: 5, digs: '5:19,5:20,5:21,5:22,5:23', places: '5:26,5:25,5:24', runes: '3030' },
+  spell: { seed: 31, hero: 2, digs: '3:19,3:20,3:21,3:22,1:18,1:19,1:20,1:21,1:22', places: '2:26,2:25,2:24', runes: '2043', line: 'Pierce: drills a line three blocks down' },
+  gate: { seed: 31, hero: 5, digs: '5:19,5:20,5:21,5:22,6:20,6:21,6:22,6:23,6:24', places: '5:26,5:25,6:26,6:25', runes: '0121', line: 'Mend: lifts the pile back out of your own gate' },
+  lost: { seed: 31, hero: 3, lost: 'fell down the shaft', runes: '1526' },
+  win: { seed: 31, hero: 5, digs: '5:19,5:20,5:21,5:22,5:23', places: '5:26,5:25,5:24', runes: '6161' },
 };

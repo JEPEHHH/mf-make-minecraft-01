@@ -31,8 +31,10 @@
   }
   canvas {
     display: block;
-    width: 960px;
-    height: 600px;
+    /* The stage holds its shape on any window: it never outgrows the screen, so a narrow one shows all of it. */
+    width: min(960px, 100vw, 150vh);
+    height: auto;
+    aspect-ratio: 960 / 600;
     image-rendering: pixelated;
     cursor: crosshair;
     touch-action: none;

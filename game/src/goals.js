@@ -5,6 +5,7 @@
 // still stand.
 import { CEIL_ROW, COLS, ROWS, SHARD } from './config.js';
 
+
 export function createGoals(world, hero) {
   const gate = { door: 0, by: hero };
   let remaining = COLS;

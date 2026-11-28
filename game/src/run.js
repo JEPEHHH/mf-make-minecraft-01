@@ -313,41 +313,48 @@ export function createRun(seed) {
         }
         break;
       }
-      case 'mend':
-        // Lift every glyph and oneicle back out of the hero pillar to its top cell.
-        for (let y = ROWS - 2; y > run.goals.door(); y--) {
+      case 'mend': {
+        // Lift every glyph and oneicle back out of the hero pillar above the gate, top of the pile first,
+        // and leave the gate's own cell clear: the pillar comes back as it stood.
+        const door = run.goals.door();
+        for (let y = ROWS - 2; y > door; y--) {
           const kind = run.world.at(run.hero, y);
-          if (kind === GLYPH || kind === SHARD) {
-            run.world.set(run.hero, y, BLANK);
-            run.world.set(run.hero, run.goals.door(), kind === SHARD ? SHARD : run.world.footKinds[run.hero]);
-          }
+          if (kind !== GLYPH && kind !== SHARD) continue;
+          run.world.set(run.hero, y, BLANK);
+          run.world.set(run.hero, door, kind === SHARD ? SHARD : run.world.footKinds[run.hero]);
         }
-        say('the gate pillar is lifted out whole again');
+        w.y = Math.min(w.y, door);
+        say('the gate pillar is lifted back out of its pile');
         break;
+      }
       case 'lift':
         w.y = Math.max(CEIL_ROW + 1, w.y - 3);
         w.vy = 0;
         break;
       case 'pierce':
         for (let y = w.y + 2; y < Math.min(ROWS, w.y + 5); y++) {
-          if (run.world.at(w.x, y) === SHARD) run.world.set(w.x, y, BLANK);
-          else if (run.world.canCut(w.x, y)) run.world.set(w.x, y, BLANK);
+          if (run.world.at(w.x, y) === SHARD) {
+            run.world.set(w.x, y, BLANK);
+            run.carryClock = CARRIED_TIME;
+            w.carry = true;
+          } else if (run.world.canCut(w.x, y)) run.world.set(w.x, y, BLANK);
         }
         break;
       case 'plank':
+        // A plank laid under the walker now, and the walker holds it up: it may not move until it is set.
         run.world.set(w.x, w.y + 1, run.world.footKinds[w.x]);
         w.carry = true;
         w.ground = true;
+        run.carryClock = CARRIED_TIME;
         break;
       case 'purge':
         run.mover.snap(run.world, run.hero);
         break;
       case 'blaze':
-        run.world.chasms[w.x] = true;
-        run.world.ground[w.x] = false;
+        run.world.scar(w.x);
         tride();
         break;
-      case 'quench':
+      case 'quench': {
         if (!run.world.chasms[w.x]) {
           say('no chasm under you');
           break;
@@ -355,12 +362,22 @@ export function createRun(seed) {
         run.world.chasms[w.x] = false;
         run.world.ground[w.x] = true;
         run.world.biteCount[w.x] = 0;
-        run.world.set(w.x, w.y + 1, run.world.footKinds[w.x]);
+        const bed = headOf(w.x);
+        run.world.set(w.x, bed, run.world.footKinds[w.x]);
+        w.y = Math.max(CEIL_ROW + 1, bed - 1);
+        w.ground = true;
         break;
+      }
       default:
         break;
     }
   }
+
+  // The carry: a picked oneicle or a laid plank rides on the walker's head for a while, then slips.
+  run.carryOrHold = function carryOrHold() {
+    run.walker.carry = true;
+    run.carryClock = CARRIED_TIME;
+  };
 
   // A landing settles what the walker stands on: anything but a oneicle under it is a floor, and a block
   // on its head is carried. The oneicle picked up leaves the head cell empty, so it is never a floor.
@@ -397,7 +414,6 @@ export function createRun(seed) {
     run.walker.hp = CHASM_HP;
     say('into the chasm: three blocks of the fall until the mark runs out');
   }
-
   function finish(how) {
     if (how === 'win') {
       run.mode = MODE_WIN;
@@ -509,7 +525,7 @@ export function createRun(seed) {
     // Nothing to leap: the walker hops the one pile in front and steps over it.
     const now = run.walker.y;
     run.mover.step(run.world, run.walker.facing);
-    if (run.walker.y < now) run.mover.land(0);
+    if (run.walker.y <= now) run.mover.land(0);
   };
 
   run.setAim = function setAim(cell) {

@@ -1,7 +1,7 @@
 // Tile art kept as letter sheets. The oneicle is 32 by 32: 'b' leaves the backdrop alone, 'a' is the
 // crystal body, 'c' its rim, 'd' the cut face and 'e' the single glint. The four smaller sheets — head,
-// body, floor, gate — are grown from the same seed hashes and cached beside it, so all of the drawing
-// data stays in one module.
+// body, floor, gate — are grown from the same seed hashes and cached beside it, so all of the drawing data
+// stays in one module.
 import { hash3 } from './rng.js';
 
 const UP_STROKES = [
@@ -56,20 +56,19 @@ const CRYSTAL_STROKES = [
   'b32', 'b32', 'b32', 'b32',
 ];
 
-// Expand one stroke into its row of letters.
-function stroke(text) {
+// Expand one run-length stroke into its row of letters.
+function expandStroke(text) {
   let row = '';
-  for (const part of text.split(' ')) {
-    const letter = part[0];
-    const count = Number(part.slice(1));
-    row += letter.repeat(count);
+  for (const token of text.split(' ')) {
+    const letter = token[0];
+    for (let repeat = Number(token.slice(1)); repeat > 0; repeat--) row += letter;
   }
   return row;
 }
 
-const CRYSTAL_GRID = CRYSTAL_STROKES.map(stroke);
+const CRYSTAL_GRID = CRYSTAL_STROKES.map(expandStroke);
 
-// Walk a sheet cell by cell and let the caller name each letter.
+// Build a sheet row by row, asking the caller for each cell's letter.
 function sheet(rowCount, colCount, letterAt) {
   const rows = [];
   for (let y = 0; y < rowCount; y++) {
@@ -80,18 +79,29 @@ function sheet(rowCount, colCount, letterAt) {
   return rows;
 }
 
-const headSheet = (noise) => sheet(8, 8, (x, y) => (y < 3 ? 'a' : noise(x, y) < 0.34 ? 'b' : 'a'));
+// A heap head: a flat top three rows, then a mottled crown.
+function headSheet(noise) {
+  return sheet(8, 8, (x, y) => (y < 3 || noise(x, y) >= 0.34 ? 'a' : 'b'));
+}
 
-const bodySheet = (seed) =>
-  sheet(10, 8, (x, y) => {
+// A pillar body flecked from its own seed.
+function bodySheet(seed) {
+  return sheet(10, 8, (x, y) => {
     const fleck = hash3(x + seed * 8, y + seed) % 100;
     if (fleck < 7) return 'c';
     return fleck < 22 ? 'b' : 'a';
   });
+}
 
-const floorSheet = () => sheet(8, 8, (x, y) => (hash3(x, y, 77) % 9 === 0 ? 'b' : 'a'));
+// The cracked bed: a sparse scatter of dark cells.
+function floorSheet() {
+  return sheet(8, 8, (x, y) => (hash3(x, y, 77) % 9 === 0 ? 'b' : 'a'));
+}
 
-const gateSheet = (open) => sheet(8, 8, (x, y) => ((y < 4) === open ? 'a' : 'b'));
+// The gate mouth: the open half above, or the filled half below.
+function gateSheet(open) {
+  return sheet(8, 8, (x, y) => ((y < 4) === open ? 'a' : 'b'));
+}
 
 const CACHE = new Map();
 

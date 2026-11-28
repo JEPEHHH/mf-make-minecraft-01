@@ -1,5 +1,5 @@
-// Small drawings worth keeping as data: the walker's eye, the beat of the far skyline's windows, and how
-// many ink bars a written glyph carries.
+// Small drawings kept as data: the walker's eye, the beat of the far skyline's windows, and how many ink
+// bars a written glyph carries.
 
 const EYE_GRID = [
   '........',

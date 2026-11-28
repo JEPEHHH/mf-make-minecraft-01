@@ -16,7 +16,7 @@ import { readBest } from './scoring.js';
 const WORD_EFFECTS = {
   breach(run) {
     const w = run.walker;
-    // Prefer the side the walker faces, then the other one.
+    // The side the walker faces comes first, then the other one.
     for (const column of [w.x + w.facing, w.x - w.facing]) {
       if (!run.world.inBounds(column, 0)) continue;
       const head = headOf(run, column);
@@ -149,7 +149,7 @@ export function createRun(seed) {
   run.spiral = (cell) => spiral(run, cell, note);
   run.settle = () => settle(run);
 
-  // A fixed step, with the landing dust emitted as the walker finds its feet again.
+  // A fixed step, with landing dust emitted as the walker finds its feet again.
   run.step = (dt) => {
     const walker = run.walker;
     const airborne = Boolean(walker) && (!walker.ground || walker.leap);

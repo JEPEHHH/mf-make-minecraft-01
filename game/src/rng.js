@@ -1,5 +1,5 @@
-// The spire's arithmetic: one seeded generator, one stateless cell hash, and a pair of small helpers.
-// A seed always grows the same ten pillars because nothing here touches Math.random.
+// All of the spire's arithmetic that needs to be repeatable: a seeded generator, a cell hash, and two
+// small draws. No call here touches Math.random, so one seed always grows the same ten pillars.
 
 export function mulberry32(seed) {
   let state = seed >>> 0;
@@ -19,12 +19,12 @@ export function hash3(x, y, z = 0) {
   return (mix ^ (mix >>> 16)) >>> 0;
 }
 
-// One entry of a list, drawn from the generator handed in rather than a global one.
+// One item from a list, drawn from the generator handed in.
 export function pick(list, random) {
   return list[Math.floor(random() * list.length) % list.length];
 }
 
-// A whole number between low and high, both ends included.
+// A whole number in [low, high], both ends included.
 export function span(random, low, high) {
   return low + Math.floor(random() * (high - low + 1));
 }

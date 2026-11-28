@@ -6,7 +6,7 @@ const MAX_MOTES = 140;
 const DUST_LIFE = 0.58;
 const SPARK_LIFE = 0.46;
 
-// Coordinates are in tiles; `row + 1` is the top of the cell below, which is the ground line.
+// Coordinates are in tiles; `row + 0.92` is the ground line of the cell below.
 function mote(x, y, vx, vy, life, size, colour, gravity, spark) {
   return {
     x,

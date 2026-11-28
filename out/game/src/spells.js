@@ -1,10 +1,11 @@
-// The runebook is a column of glyphs, newest at the head. The last four written spell a word, which the
-// panel prints and SPACE fires. Glyphs are spent from the head down; casting empties the column.
+// The runebook is a column of glyphs, newest at the head. The last four written spell one of the eight
+// words, which the panel prints and SPACE fires. Glyphs are spent from the head down; casting empties the
+// column.
 import { MAX_RUNES, SPELL_WINDOW, WORDS } from './config.js';
 
 export const SPELL_BY_ID = Object.fromEntries(WORDS.map((word) => [word.id, word]));
 
-// The word a run of four glyphs spells, or null when they spell none of the eight.
+// The word that four glyphs spell, or null when they spell none of the eight.
 export function wordOf(glyphs) {
   const spelling = glyphs.join('');
   for (const word of WORDS) {
@@ -13,8 +14,8 @@ export function wordOf(glyphs) {
   return null;
 }
 
-// The column keeps every entry stamped with the clock value it was handed (the caller passes its clock
-// reader, not a reading), so the age test below never fires and glyphs only leave by the length cap.
+// The column stamps every entry with the clock value it was handed (the caller passes its clock reader,
+// not a reading), so the age test below never fires in practice and glyphs leave only by the length cap.
 export function createSpells(clock) {
   const column = [];
 

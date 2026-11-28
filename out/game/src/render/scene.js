@@ -17,6 +17,7 @@ export function createPaint(canvas) {
     drawBackdrop(ctx, level, lift);
     light.bake(game.world, game.walker);
 
+    // The spire and the walker share the same stage offset.
     ctx.save();
     ctx.translate(-camX, lift);
     drawCeiling(ctx, game.world);
@@ -32,6 +33,7 @@ export function createPaint(canvas) {
     ctx.restore();
 
     drawEmbers(ctx, game.tick, game.clockNight);
+
     if (game.hurt > 0) {
       ctx.fillStyle = `rgba(200, 40, 30, ${game.hurt * 0.35})`;
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);

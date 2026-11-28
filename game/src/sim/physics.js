@@ -1,5 +1,5 @@
 // What the run does to the spire: reading, digging, spiralling, settling, the dusk clock, walking,
-// jumping, and the fixed step that ties them together. Every function takes the live run.
+// jumping, and the fixed step that ties them all together. Every function takes the live run.
 import {
   BLANK, CARRIED_TIME, CEIL_ROW, CHASM_HP, COLS, DAY_SECONDS, DUSK_SECONDS, GLYPH, ROWS, SHARD,
   SLY_EVERY,

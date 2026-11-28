@@ -1,5 +1,5 @@
-// The gate only takes a oneicle from a walker standing on the hero's own head, with empty hands and an
-// empty book. Anything else, a block sitting in the doorway included, is refused.
+// The gate accepts a oneicle only from a walker standing on the hero's own head, hands empty and book
+// empty. Anything else, including a block parked in the doorway, is turned away.
 import { MODE_RUN } from './modes.js';
 
 export function heldGlyphs(run) {
@@ -7,12 +7,20 @@ export function heldGlyphs(run) {
 }
 
 export function giveAtGate(run, note) {
-  if (run.mode !== MODE_RUN || run.walker.dead) return false;
-  if (run.walker.x !== run.hero || run.walker.y !== run.goals.door()) return false;
-  if (run.walker.carry || heldGlyphs(run) > 0) return false;
+  const w = run.walker;
 
-  const open = run.goals.gateOpen();
-  const paid = run.goals.pay(run.walker);
-  if (!paid && run.goals.remaining > 0 && !open) note('a block sits in the gate: lift it out');
+  if (run.mode !== MODE_RUN) return false;
+  if (w.dead) return false;
+  if (w.x !== run.hero) return false;
+  if (w.y !== run.goals.door()) return false;
+  if (w.carry) return false;
+  if (heldGlyphs(run) > 0) return false;
+
+  const wasOpen = run.goals.gateOpen();
+  const paid = run.goals.pay(w);
+
+  if (!paid && run.goals.remaining > 0 && !wasOpen) {
+    note('a block sits in the gate: lift it out');
+  }
   return paid;
 }

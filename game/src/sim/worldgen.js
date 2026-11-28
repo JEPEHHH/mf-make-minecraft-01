@@ -1,37 +1,37 @@
-// Seeded spire generation. Each column is sketched first (ceiling, ground, supports, sky stack), then
-// laid into the grid, then carved back to its grave. The sketch draws from the seeded stream in the same
-// order every time, which is what makes one seed always grow one spire.
+// Seeded spire generation. Every column is sketched first (ceiling, ground, supports, sky stack), then
+// laid into the grid, then carved back to its grave. The sketch draws from the seeded stream in one fixed
+// order, which is why a seed always grows the same spire.
 import {
   BEDROCK, BLANK, CEIL_ROW, COLS, FLOOR_ROWS, GLYPH, GRAVE_TURNS, GRIND_LIMIT,
   POCKET_MAX, POCKET_MIN, ROWS, SCAR_GRACE, SHARD,
 } from '../config.js';
 import { hash3, mulberry32, pick, span } from '../rng.js';
 
-const STONE_KINDS = ['slate', 'ash', 'clay'];
-const PASSABLE = new Set([BLANK, GLYPH, SHARD]);
+const STONES = ['slate', 'ash', 'clay'];
+const OPEN_KINDS = new Set([BLANK, GLYPH, SHARD]);
 const OUTSIDE = 1;
 
-// Two supports under a foot, both unlike the foot and unlike each other.
-function chooseSupports(foot, random) {
+// Two supports for a foot: both unlike the foot, and unlike each other.
+function supportsFor(foot, random) {
   const chosen = [];
 
   for (let attempt = 0; attempt < 8 && chosen.length < 2; attempt++) {
-    const stone = pick(STONE_KINDS, random);
+    const stone = pick(STONES, random);
     if (stone !== foot && !chosen.includes(stone)) chosen.push(stone);
   }
 
   while (chosen.length < 2) {
-    chosen.push(STONE_KINDS[(STONE_KINDS.indexOf(foot) + chosen.length + 1) % 3]);
+    chosen.push(STONES[(STONES.indexOf(foot) + chosen.length + 1) % 3]);
   }
 
   return chosen;
 }
 
-// Every seeded decision for one shaft, in the order it has always been drawn.
+// Every seeded decision for one shaft, drawn in the order it has always been drawn.
 function sketchShaft(random, foot) {
   const ceiling = span(random, 15, 18);
   const ground = ceiling + span(random, 12, 14);
-  const supports = chooseSupports(foot, random);
+  const supports = supportsFor(foot, random);
   const stackAt = ceiling + span(random, 4, 6);
   const stackSize = span(random, 2, 3);
   return { ceiling, ground, supports, stackAt, stackSize };
@@ -43,7 +43,7 @@ export function createWorld(seed) {
   const topRow = new Array(COLS).fill(0);
   const groundRow = new Array(COLS).fill(0);
   const shardRow = new Array(COLS).fill(0);
-  const footKinds = Array.from({ length: COLS }, (_, x) => STONE_KINDS[hash3(x, 17, 3) % 3]);
+  const footKinds = Array.from({ length: COLS }, (_, x) => STONES[hash3(x, 17, 3) % 3]);
   const supports = [];
   const chasms = new Array(COLS).fill(false);
   const ground = new Array(COLS).fill(true);
@@ -51,7 +51,7 @@ export function createWorld(seed) {
   const glyphs = [];
   const grid = [];
 
-  // Lay one column: the bed, the foot with its two supports, then the sky stack and its oneicle.
+  // Lay one column: the bed, the foot and its supports, then the sky stack and its oneicle.
   function layColumn(x) {
     const shaft = sketchShaft(random, footKinds[x]);
 
@@ -77,7 +77,7 @@ export function createWorld(seed) {
     grid[x][shardRow[x]] = SHARD;
   }
 
-  // Carving strips each column down to its grave, leaving the bed and the four-block grave body.
+  // Carving strips a column to its grave, leaving the bed and the four-block grave body.
   function carveColumn(x) {
     const grave = groundRow[x] - GRAVE_TURNS + 1;
     for (let y = grave; y < ROWS - FLOOR_ROWS; y++) {
@@ -89,27 +89,27 @@ export function createWorld(seed) {
   for (let x = 0; x < COLS; x++) layColumn(x);
   for (let x = 0; x < COLS; x++) carveColumn(x);
 
-  const inside = (x, y) => x >= 0 && x < COLS && y >= 0 && y < ROWS;
-  const at = (x, y) => (inside(x, y) ? grid[x][y] : OUTSIDE);
-  const glyphAt = (x, y) => (inside(x, y) ? glyphs[x][y] : 0);
+  const inBounds = (x, y) => x >= 0 && x < COLS && y >= 0 && y < ROWS;
+  const at = (x, y) => (inBounds(x, y) ? grid[x][y] : OUTSIDE);
+  const glyphAt = (x, y) => (inBounds(x, y) ? glyphs[x][y] : 0);
 
   function set(x, y, kind, glyph = 0) {
-    if (!inside(x, y)) return;
+    if (!inBounds(x, y)) return;
     grid[x][y] = kind;
     glyphs[x][y] = glyph;
   }
 
-  const openCell = (x, y) => PASSABLE.has(grid[x][y]);
+  const isOpen = (x, y) => OPEN_KINDS.has(grid[x][y]);
 
-  // The shaft from just under the ceiling down to this cell must be entirely open.
+  // From just below the ceiling down to this cell, the shaft must be clear.
   function clearedAbove(x, y) {
     for (let row = y - 1; row > CEIL_ROW; row--) {
-      if (!openCell(x, row)) return false;
+      if (!isOpen(x, row)) return false;
     }
     return true;
   }
 
-  // A chasm blocks its own sky; below the first solid cell everything is shaded.
+  // A chasm shadows its whole sky; below the first solid cell everything is shaded.
   function litMap() {
     const lit = [];
     for (let x = 0; x < COLS; x++) {
@@ -117,7 +117,7 @@ export function createWorld(seed) {
       let openSky = !chasms[x];
       for (let y = CEIL_ROW + 1; y < ROWS; y++) {
         lit[x][y] = openSky;
-        if (!openCell(x, y)) openSky = false;
+        if (!isOpen(x, y)) openSky = false;
       }
     }
     return lit;
@@ -126,7 +126,7 @@ export function createWorld(seed) {
   function skyAbove(x, y) {
     if (chasms[x]) return false;
     for (let row = CEIL_ROW + 1; row < y; row++) {
-      if (!openCell(x, row)) return false;
+      if (!isOpen(x, row)) return false;
     }
     return true;
   }
@@ -135,13 +135,13 @@ export function createWorld(seed) {
   function openBelow(x, y) {
     for (let row = y + 1; row < ROWS; row++) {
       if (grid[x][row] === BLANK) continue;
-      return openCell(x, row);
+      return isOpen(x, row);
     }
     return false;
   }
 
   function canBind(x, y) {
-    if (!inside(x, y) || y <= CEIL_ROW || y >= ROWS - FLOOR_ROWS) return false;
+    if (!inBounds(x, y) || y <= CEIL_ROW || y >= ROWS - FLOOR_ROWS) return false;
     if (grid[x][y] !== BLANK) return false;
     return !chasms[x] && skyAbove(x, y) && openBelow(x, y);
   }
@@ -151,8 +151,8 @@ export function createWorld(seed) {
     return kind !== BLANK && kind !== BEDROCK && !chasms[x];
   }
 
-  // Dusk takes the highest body block of a column. Hitting the grave line scars the whole shaft through;
-  // written glyphs and oneicles are stepped over rather than eaten.
+  // Dusk takes a column's highest body block. Reaching the grave line scars the whole shaft; written
+  // glyphs and oneicles are stepped over rather than eaten.
   function bite(x) {
     if (!ground[x]) return 'lost';
     if (chasms[x]) return 'scared';
@@ -179,7 +179,7 @@ export function createWorld(seed) {
     return 'none';
   }
 
-  // A scarred column becomes an empty chasm: every block and every glyph gone.
+  // A scarred column becomes an empty chasm: blocks and glyphs alike.
   function scar(x) {
     chasms[x] = true;
     ground[x] = false;
@@ -209,7 +209,7 @@ export function createWorld(seed) {
     biteCount,
     glyphs,
     count: COLS,
-    inBounds: inside,
+    inBounds,
     at,
     glyphAt,
     set,

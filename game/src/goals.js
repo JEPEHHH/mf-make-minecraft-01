@@ -1,6 +1,6 @@
-// The goal is ten oneicles home at the gate. The gate cell is the air directly above the hero's head,
-// and it may only hold air or a oneicle. A walker arrives empty-handed and pays for the column it just
-// left (or for the hero's own column on the first visit); a column already paid never pays twice.
+// The goal is ten oneicles home at the gate. The gate cell is the air directly above the hero's head, and
+// it may hold only air or a oneicle. A walker arrives empty-handed and pays for the column it just left
+// (or for the hero's own column on the first visit); a column already paid never pays twice.
 import { CEIL_ROW, COLS, ROWS, SHARD } from './config.js';
 
 export function createGoals(world, hero) {
@@ -8,7 +8,7 @@ export function createGoals(world, hero) {
   const settled = new Array(COLS).fill(false);
   let remaining = COLS;
 
-  // The hero's own oneicle starts in the walker's hands, so that column counts as paid from the start.
+  // The hero's own oneicle begins in the walker's hands, so that column counts as paid from the start.
   settled[hero] = true;
 
   // The highest pair of open cells under the ceiling in the hero's column, stepping over oneicles.

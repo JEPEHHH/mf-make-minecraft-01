@@ -1,6 +1,6 @@
 // The full-screen cards and the staged-take replay. A card is drawn over a real game frame, so a staged
-// screenshot still shows the live spire behind the panel. The stager feeds a shots.json recipe through
-// the actual run rather than faking a board.
+// screenshot still shows the live spire behind the panel. The stager feeds a shots.json recipe through the
+// actual run instead of faking a board.
 import { HERO_COLOUR, VIEW_H, VIEW_W } from '../config.js';
 import { MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './modes.js';
 

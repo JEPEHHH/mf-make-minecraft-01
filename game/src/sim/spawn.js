@@ -1,5 +1,5 @@
-// Bringing a spire to life: build the world, wrap its bind rule with the sky test, seat the walker and
-// its tools, then either start a real run or pose the same spire behind the title card.
+// Bringing a spire to life: build the world, wrap its bind rule with the sky test, seat the walker and its
+// tools, then either start a real run or pose the same spire behind the title card.
 import { BLANK, CARRIED_TIME, CHASM_HP, COLS, DAY_SECONDS, GLYPH } from '../config.js';
 import { createWalker } from './walker.js';
 import { createSpells } from '../spells.js';
@@ -17,7 +17,7 @@ export function attachWorld(run, worldSeed, hero) {
   run.world = world;
   run.hero = hero;
 
-  // On top of the world's own test, a glyph needs clear sky from the ceiling down to it.
+  // In addition to the world's own test, a glyph needs clear sky from the ceiling down to it.
   const worldCanBind = world.canBind;
   world.canBind = (x, y) => worldCanBind(x, y) && world.clearedAbove(x, y);
 

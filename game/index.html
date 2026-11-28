@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sandcipher · the sealed spire</title>
 <style>
-  /* The shrine's palette, named for what each shade is. */
+  /* The shrine's shades, each named after what it is in the dark. */
   :root {
     --pit: #070503;
     --soot: #0e0a07;
@@ -39,7 +39,7 @@
       radial-gradient(ellipse at 50% 108%, #17100a 0%, var(--pit) 64%);
   }
 
-  /* A soft vignette settles over the shrine, never over the pointer. */
+  /* A soft vignette over the shrine, never over the pointer. */
   body::after {
     content: '';
     position: fixed;
@@ -58,7 +58,7 @@
     gap: 12px;
   }
 
-  /* The hairline and seal above the frame. */
+  /* The hairline text and seal above the frame. */
   .lintel {
     display: flex;
     align-items: center;
@@ -88,7 +88,7 @@
     letter-spacing: 0.5em;
   }
 
-  /* The brass-edged stage: four corner studs, a warm sweep and a stone face. */
+  /* The brass-trimmed stage: four corner studs, a warm sweep, a stone face. */
   #stage {
     position: relative;
     line-height: 0;
@@ -108,7 +108,7 @@
       linear-gradient(var(--stone), #100b07);
   }
 
-  /* Keep the 16:10 field whole and leave room for the frame and the legend. */
+  /* Hold the 16:10 field together and leave room for the frame and legend. */
   #view {
     display: block;
     width: min(960px, calc(100vw - 64px), max(320px, calc((100vh - 120px) * 1.6)));
@@ -124,7 +124,7 @@
     cursor: default;
   }
 
-  /* A dark veil over the field until the first module has run. */
+  /* A dark veil over the field until the first module runs. */
   #loader {
     position: absolute;
     inset: 8px;

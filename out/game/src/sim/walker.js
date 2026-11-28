@@ -1,5 +1,5 @@
-// The walker is a one-cell figure perched on a pillar head. It may step one block up or across, carry a
-// block that lands on its head, drop when the block beneath it goes, hop a chasm, and fall a cell at a
+// The walker: a one-cell figure perched on a pillar head. It can step one block up or across, carry a
+// block that lands on its head, fall when the block beneath it goes, hop a chasm, and fall one cell at a
 // time; a fall of nine cells or more ends the run.
 import { BEDROCK, BLANK, CEIL_ROW, FALL_LETHAL, GRAVITY, ROWS, WALK_SPEED } from '../config.js';
 
@@ -22,7 +22,7 @@ export function createWalker(hero) {
     body.why = reason;
   }
 
-  // The highest blank cell in a column, which is where a standing walker belongs.
+  // The highest blank cell in a column: where a standing walker belongs.
   function topOf(world, x) {
     for (let y = ROWS - 1; y > CEIL_ROW; y--) {
       if (world.at(x, y) === BLANK) return y;
@@ -34,7 +34,7 @@ export function createWalker(hero) {
     walker: body,
     topOf,
 
-    // Stand on the hero's head with empty hands.
+    // Stand on the hero's head, hands empty.
     relink(world) {
       body.x = hero;
       body.y = topOf(world, hero);
@@ -46,7 +46,7 @@ export function createWalker(hero) {
       body.ground = true;
     },
 
-    // Drop whatever is held, staying put.
+    // Let go of whatever is held, without moving.
     clearHold() {
       body.carry = false;
     },
@@ -57,13 +57,13 @@ export function createWalker(hero) {
       return kind;
     },
 
-    // The ground vanished from under the walker.
+    // The ground vanished under the walker.
     release() {
       body.ground = false;
       body.carry = false;
     },
 
-    // One deliberate sideways move, up a single block or across a level head.
+    // One deliberate sideways move: one block up or a level head across.
     step(world, dir) {
       if (body.dead || body.leap) return { moved: false };
       body.facing = dir;
@@ -87,7 +87,7 @@ export function createWalker(hero) {
       return { moved: true };
     },
 
-    // Start a hop over a scarred column.
+    // Begin a hop over a scarred column.
     leap(world, dir) {
       const next = body.x + dir;
       if (body.leap || body.dead || !world.chasms[next]) return false;
@@ -152,7 +152,7 @@ export function createWalker(hero) {
       body.carry = true;
     },
 
-    // Place the walker on a column head without stepping there; spells use this to teleport it.
+    // Put the walker on a column head without a step; spells use this to teleport it.
     snap(world, x) {
       body.x = Math.max(0, Math.min(world.count - 1, x));
       body.y = topOf(world, body.x);

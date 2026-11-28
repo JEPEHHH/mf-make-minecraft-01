@@ -37,14 +37,18 @@ function drawStone(ctx, world, x, y, head) {
 
   ctx.fillStyle = shades[0];
   ctx.fillRect(sx, sy, TILE, TILE);
+
   ctx.fillStyle = shades[2];
   ctx.fillRect(sx + 1, sy + 1, TILE - 2, 8);
+
   ctx.fillStyle = shades[1];
   ctx.fillRect(sx + 1, sy + 9, TILE - 2, TILE - 13);
+
   ctx.fillStyle = 'rgba(12, 8, 6, 0.7)';
   ctx.fillRect(sx, sy + TILE - 3, TILE, 3);
   ctx.fillRect(sx, sy, 1, TILE);
   ctx.fillRect(sx + TILE - 1, sy, 1, TILE);
+
   ctx.fillStyle = 'rgba(255, 248, 225, 0.35)';
   ctx.fillRect(sx + 2, sy + 2, TILE - 4, 2);
 
@@ -108,15 +112,15 @@ export function drawSpireTiles(ctx, game) {
 
     for (let y = 0; y < ROWS; y++) {
       const kind = world.at(x, y);
+
       if (kind === BLANK) continue;
+      if (kind === BEDROCK) continue;
 
       if (kind === GLYPH) {
         const aimed = game.aim !== null && game.aim.x === x && game.aim.y === y;
         drawGlyphTile(ctx, x, y, world.glyphAt(x, y), aimed);
       } else if (kind === SHARD) {
         drawCrystal(ctx, game.tick, x, y);
-      } else if (kind === BEDROCK) {
-        continue;
       } else {
         drawStone(ctx, world, x, y, world.at(x, y + 1) === BLANK);
       }

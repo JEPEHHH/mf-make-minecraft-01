@@ -9,6 +9,7 @@ import { drawHud } from './hud.js';
 import { drawCard, stageShot, titleShot } from './sim/cards.js';
 import { openAudio, quietAudio } from './audio.js';
 
+// No single frame is allowed to simulate more than a quarter second of catch-up.
 const MAX_FRAME = 0.25;
 
 const canvas = document.getElementById('view');
@@ -36,17 +37,27 @@ function stagePoint(event) {
 }
 
 // One key, one action. Space leaps on the field and confirms on a card.
-const KEY_ACTIONS = {
-  KeyA: () => run.walk(-1),
-  ArrowLeft: () => run.walk(-1),
-  KeyD: () => run.walk(1),
-  ArrowRight: () => run.walk(1),
-  Space: () => {
-    if (run.mode === MODE_RUN) run.jump();
-    else run.confirm();
-  },
-  KeyP: () => run.input({ pause: true }),
-};
+function keyAction(code) {
+  switch (code) {
+    case 'KeyA':
+    case 'ArrowLeft':
+      run.walk(-1);
+      return;
+    case 'KeyD':
+    case 'ArrowRight':
+      run.walk(1);
+      return;
+    case 'Space':
+      if (run.mode === MODE_RUN) run.jump();
+      else run.confirm();
+      return;
+    case 'KeyP':
+      run.input({ pause: true });
+      return;
+    default:
+      return;
+  }
+}
 
 function bindInput() {
   window.addEventListener('keydown', (event) => {
@@ -55,8 +66,7 @@ function bindInput() {
     openAudio();
 
     if (event.repeat) return;
-    const act = KEY_ACTIONS[event.code];
-    if (act) act();
+    keyAction(event.code);
   });
 
   window.addEventListener('keyup', (event) => heldKeys.delete(event.code));

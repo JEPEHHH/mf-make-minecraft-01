@@ -9,32 +9,43 @@ export function createLightMap(cols, rows) {
   const sheet = document.createElement('canvas');
   sheet.width = cols;
   sheet.height = rows;
-  const sheetCtx = sheet.getContext('2d');
+  const pen = sheet.getContext('2d');
 
-  // Zero for a cell in open sky, otherwise the depth to the nearest lit cell above it.
-  function shadeAt(lit, x, y) {
-    if (lit[x] && lit[x][y]) return 0;
+  // How many unlit cells sit above this one before the nearest lit cell, capped for the ladder.
+  function depth(lit, x, y) {
     let buried = 0;
-    for (let row = y - 1; row >= 0; row--) {
+    let row = y - 1;
+    while (row >= 0) {
       if (lit[x] && lit[x][row]) break;
       buried += 1;
+      row -= 1;
     }
-    return Math.min(LIGHT_CAP, 1 + Math.floor(buried / 9));
+    return buried;
+  }
+
+  // Zero in open sky, otherwise the depth to the nearest lit cell above, on a nine-cell ladder.
+  function shadeOf(lit, x, y) {
+    if (lit[x] && lit[x][y]) return 0;
+    return Math.min(LIGHT_CAP, 1 + Math.floor(depth(lit, x, y) / 9));
+  }
+
+  // One pixel of the sheet, painted in the two passes that keep a buried wall from reading flat.
+  function shadePixel(x, y, shade) {
+    pen.fillStyle = `rgba(255, 244, 214, ${0.2 * (1 - shade / LIGHT_CAP)})`;
+    pen.fillRect(x, y, 1, 1);
+    pen.fillStyle = `rgba(9, 5, 3, ${(shade / LIGHT_CAP) * DARKEST})`;
+    pen.fillRect(x, y, 1, 1);
   }
 
   function bake(world, walker) {
     const lit = world.litMap() ?? [];
-    sheetCtx.clearRect(0, 0, cols, rows);
+    pen.clearRect(0, 0, cols, rows);
 
-    // A warm dust, then the dark: two passes keep a buried wall from reading flat.
+    // The body of the spire: unlit cells darken the deeper they sit.
     for (let x = 0; x < cols; x++) {
       for (let y = 0; y < rows; y++) {
-        const shade = shadeAt(lit, x, y);
-        if (shade <= 0) continue;
-        sheetCtx.fillStyle = `rgba(255, 244, 214, ${0.2 * (1 - shade / LIGHT_CAP)})`;
-        sheetCtx.fillRect(x, y, 1, 1);
-        sheetCtx.fillStyle = `rgba(9, 5, 3, ${(shade / LIGHT_CAP) * DARKEST})`;
-        sheetCtx.fillRect(x, y, 1, 1);
+        const shade = shadeOf(lit, x, y);
+        if (shade > 0) shadePixel(x, y, shade);
       }
     }
 
@@ -42,8 +53,8 @@ export function createLightMap(cols, rows) {
     for (let x = 0; x < cols; x++) {
       for (let y = 0; y < rows; y++) {
         if (world.at(x, y) !== SHARD) continue;
-        sheetCtx.fillStyle = 'rgba(255, 228, 160, 0.16)';
-        sheetCtx.fillRect(x, y, 1, 1);
+        pen.fillStyle = 'rgba(255, 228, 160, 0.16)';
+        pen.fillRect(x, y, 1, 1);
       }
     }
 
@@ -54,10 +65,12 @@ export function createLightMap(cols, rows) {
           const x = walker.x + dx;
           const y = walker.y + dy;
           if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+
           const away = Math.abs(dx) + Math.abs(dy);
           if (away > LIGHT_LAMP - 4) continue;
-          sheetCtx.fillStyle = `rgba(9, 5, 3, ${away === 0 ? 0.1 : 0.2})`;
-          sheetCtx.fillRect(x, y, 1, 1);
+
+          pen.fillStyle = `rgba(9, 5, 3, ${away === 0 ? 0.1 : 0.2})`;
+          pen.fillRect(x, y, 1, 1);
         }
       }
     }

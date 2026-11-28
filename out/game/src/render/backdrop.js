@@ -78,6 +78,7 @@ export function drawBackdrop(ctx, level, lift) {
 // Drifting specks placed from the tick alone, so they move without a stored particle list.
 export function drawEmbers(ctx, tick, night) {
   if (night < 0.05) return;
+
   ctx.globalAlpha = Math.min(1, night);
   for (let ember = 0; ember < 18; ember++) {
     const h = hash3(ember, Math.floor(tick / 3), 2);

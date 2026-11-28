@@ -1,10 +1,11 @@
 // The run object itself: state, the word press, one effect per word, and the small input surface the
 // boot loop and the staged takes call. World building, movement and scoring live in their own modules.
 import {
-  BLANK, CARRIED_TIME, CEIL_ROW, GLYPHS_PER_TURN, GLYPH, MAX_RUNES, ROWS, RUNE_TIME, SHARD,
-  SPELL_WINDOW, STEP,
+  BLANK, CARRIED_TIME, CEIL_ROW, GLYPHS_PER_TURN, GLYPH, GLYPH_PALETTE, MAX_RUNES, ROWS,
+  RUNE_TIME, SHARD, SPELL_WINDOW, STEP,
 } from '../config.js';
 import { sound } from '../audio.js';
+import { createParticles } from '../render/particles.js';
 import { MODE_RUN, MODE_TITLE } from './modes.js';
 import { begin, bindGlyph, confirm, toTitle } from './spawn.js';
 import { advance, attack, breakBlock, headOf, jump, settle, spiral, walk } from './physics.js';
@@ -38,6 +39,7 @@ export function createRun(seed) {
     pan: 0,
     camX: 0,
     lastWord: null,
+    fx: createParticles(),
   };
 
   function note(text) {
@@ -52,11 +54,24 @@ export function createRun(seed) {
   run.readBest();
 
   run.bind = (x, y) => bindGlyph(run, x, y);
-  run.attack = (cell) => attack(run, cell, note);
+  run.attack = (cell) => {
+    const pigment = cell ? run.world.glyphAt(cell.x, cell.y) : 0;
+    const read = run.runed;
+    attack(run, cell, note);
+    if (cell && run.runed > read) run.fx.spark(cell.x, cell.y, GLYPH_PALETTE[pigment]?.tint);
+  };
   run.dig = (x, y) => breakBlock(run, x, y);
   run.spiral = (cell) => spiral(run, cell, note);
   run.settle = () => settle(run);
-  run.step = (dt) => advance(run, dt, note);
+  run.step = (dt) => {
+    const walker = run.walker;
+    const airborne = Boolean(walker) && (!walker.ground || walker.leap);
+    advance(run, dt, note);
+    if (airborne && walker.ground && !walker.leap && !walker.dead) {
+      run.fx.dust(walker.x, walker.y);
+    }
+    run.fx.update(dt);
+  };
   run.walk = (dir) => walk(run, dir, note);
   run.jump = () => jump(run, note);
 

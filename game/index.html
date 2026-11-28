@@ -3,67 +3,212 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sandcipher</title>
+<title>Sandcipher · the sealed spire</title>
 <style>
-  /* The shell: near-black stone, a warm stage held in the middle, and a soft glow behind it. */
-  html,
-  body {
+  :root {
+    --void: #070503;
+    --soot: #0e0a07;
+    --stone: #1b140e;
+    --frame: #4c3824;
+    --brass: #c99552;
+    --bone: #ecd9b6;
+    --ash: #826b4e;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
     height: 100%;
+    background: var(--void);
+  }
+
+  body {
+    min-height: 100%;
     margin: 0;
     overflow: hidden;
-    background: #0d0a08;
-    color: #f2ddba;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(ellipse at 50% 14%, rgba(126, 84, 42, 0.2), transparent 54%),
+      radial-gradient(ellipse at 50% 108%, #17100a 0%, var(--void) 64%);
+    color: var(--bone);
     font-family: 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
     -webkit-font-smoothing: antialiased;
   }
-  body {
-    display: grid;
-    place-items: center;
-    background: radial-gradient(circle at 50% 30%, #241a12, #0d0a08 70%);
+
+  /* A soft vignette settles over the whole shrine, never over the pointer. */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(0, 0, 0, 0.52) 100%);
   }
+
+  .shrine {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  /* The hairline and seal above the frame. */
+  .lintel {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--ash);
+    font-size: 9px;
+    letter-spacing: 0.38em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .lintel::before,
+  .lintel::after {
+    content: '';
+    width: 58px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--frame));
+  }
+
+  .lintel::after {
+    transform: scaleX(-1);
+  }
+
+  .lintel em {
+    font-style: normal;
+    color: var(--brass);
+    letter-spacing: 0.5em;
+  }
+
   #stage {
     position: relative;
     line-height: 0;
-    background: #1a130d;
-    box-shadow: 0 0 0 3px #2f2318, 0 24px 80px rgba(0, 0, 0, 0.75);
+    padding: 8px;
+    border: 1px solid var(--frame);
+    outline: 1px solid rgba(0, 0, 0, 0.8);
+    background:
+      radial-gradient(circle at 4px 4px, var(--brass) 0 1.5px, transparent 2px),
+      radial-gradient(circle at calc(100% - 4px) 4px, var(--brass) 0 1.5px, transparent 2px),
+      radial-gradient(circle at 4px calc(100% - 4px), var(--brass) 0 1.5px, transparent 2px),
+      radial-gradient(circle at calc(100% - 4px) calc(100% - 4px), var(--brass) 0 1.5px, transparent 2px),
+      linear-gradient(135deg, rgba(201, 149, 82, 0.16), transparent 34%),
+      linear-gradient(var(--stone), #100b07);
+    background-repeat: no-repeat;
+    box-shadow:
+      inset 0 0 0 1px rgba(201, 149, 82, 0.1),
+      0 22px 70px rgba(0, 0, 0, 0.72);
   }
-  /* The stage keeps its 960 by 600 shape and never grows past the window. */
+
+  /* Keep the 16:10 field whole and leave room for the frame and the legend. */
   #view {
     display: block;
-    width: min(960px, 100vw, 150vh);
+    width: min(960px, calc(100vw - 64px), max(320px, calc((100vh - 120px) * 1.6)));
     height: auto;
-    aspect-ratio: 960 / 600;
+    aspect-ratio: 16 / 10;
+    background: var(--soot);
     image-rendering: pixelated;
     cursor: crosshair;
     touch-action: none;
   }
+
   #view.hidden {
     cursor: default;
   }
-  /* Covers the stage until the first module has run. */
+
+  /* A dark veil over the field until the first module has run. */
   #loader {
     position: absolute;
-    inset: 0;
+    inset: 8px;
+    z-index: 4;
     display: grid;
     place-items: center;
-    background: #100c09;
-    color: #d9b06a;
-    font-size: 20px;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
-    line-height: 1.4;
+    background:
+      radial-gradient(circle at 50% 45%, #19110b, var(--soot) 68%);
   }
+
+  #loader span {
+    color: var(--brass);
+    font-size: 11px;
+    letter-spacing: 0.44em;
+    text-transform: uppercase;
+    animation: breathe 1.9s ease-in-out infinite;
+  }
+
   #loader.gone {
     display: none;
+  }
+
+  @keyframes breathe {
+    50% {
+      opacity: 0.42;
+    }
+  }
+
+  .legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    color: var(--ash);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .legend span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 7px;
+  }
+
+  .legend b {
+    color: var(--brass);
+    font-weight: 400;
+    letter-spacing: 0.12em;
+  }
+
+  @media (max-width: 620px), (max-height: 500px) {
+    .lintel,
+    .legend {
+      display: none;
+    }
+
+    .shrine {
+      gap: 0;
+    }
   }
 </style>
 </head>
 <body>
-<div id="stage">
-  <canvas id="view" width="960" height="600" role="img"
-    aria-label="Sandcipher: a glyph sandbox under a sealed spire. Dig, spell and carry oneicles home before the dusk takes every head."></canvas>
-  <div id="loader">opening the spire</div>
-</div>
+<main class="shrine">
+  <div class="lintel" aria-hidden="true">
+    <span>the sealed spire</span>
+    <em>iii</em>
+  </div>
+
+  <section id="stage" aria-label="Sandcipher game stage">
+    <canvas id="view" width="960" height="600" role="img"
+      aria-label="Sandcipher: a glyph sandbox under a sealed spire. Read glyphs, carry oneicles home before the dusk takes every head."></canvas>
+    <div id="loader" role="status">
+      <span>opening the spire</span>
+    </div>
+  </section>
+
+  <footer class="legend" aria-hidden="true">
+    <span><b>LMB</b> read</span>
+    <span><b>RMB</b> spiral</span>
+    <span><b>A D</b> walk</span>
+    <span><b>SPACE</b> word</span>
+  </footer>
+</main>
+
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

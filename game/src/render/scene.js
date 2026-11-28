@@ -28,6 +28,7 @@ export function createPaint(canvas) {
     ctx.save();
     ctx.translate(-camX, lift);
     drawWalkerSprite(ctx, game.walker);
+    game.fx.draw(ctx);
     ctx.restore();
 
     drawEmbers(ctx, game.tick, game.clockNight);

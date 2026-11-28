@@ -6,7 +6,7 @@ import { createRun } from './sim/loop.js';
 import { MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './sim/modes.js';
 import { createPaint } from './render/scene.js';
 import { drawHud } from './hud.js';
-import { drawCard, stageShot, titleShot } from './screens.js';
+import { drawCard, stageShot, titleShot } from './sim/cards.js';
 import { openAudio, quietAudio } from './audio.js';
 
 const MAX_FRAME = 0.25;

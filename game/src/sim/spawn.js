@@ -1,11 +1,11 @@
 // Bringing a spire to life: build the world, wrap its bind rule with the sky test, seat the walker and
 // its tools, then either start a real run or pose the same spire for the title.
 import { BLANK, CARRIED_TIME, CHASM_HP, COLS, DAY_SECONDS, GLYPH } from '../config.js';
-import { createWalker } from '../player.js';
+import { createWalker } from './walker.js';
 import { createSpells } from '../spells.js';
 import { createCamera } from '../camera.js';
 import { createGoals } from '../goals.js';
-import { createWorld } from '../world.js';
+import { createWorld } from './worldgen.js';
 import { MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './modes.js';
 import { giveAtGate } from './gate.js';
 

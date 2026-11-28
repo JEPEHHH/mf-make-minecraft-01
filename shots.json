@@ -1,0 +1,6 @@
+[
+  { "name": "1-title.jpg", "query": "?shot=title&seed=31", "note": "the cover: the title card over the spire" },
+  { "name": "2-spire.jpg", "query": "?shot=play&seed=31", "note": "a pillar built out of read glyphs, oneicles and the HUD" },
+  { "name": "3-word.jpg", "query": "?shot=spell&seed=31", "note": "a rune column with a word at its head" },
+  { "name": "4-gate.jpg", "query": "?shot=gate&seed=31", "note": "the open gate under the ceiling and a shard pocket" }
+]

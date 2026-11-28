@@ -44,6 +44,11 @@ export function createGoals(world, hero) {
       return true;
     },
 
+    // A staged shot opens with the spire already half won.
+    skip(count) {
+      remaining = Math.max(0, remaining - count);
+    },
+
     // A run starts with the hero's own oneicle already home: floor the gate cell so the pillar above the
     // walker stays cut back and never seals it again with fresh grass.
     settleGate() {

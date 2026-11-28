@@ -1,5 +1,5 @@
-// A static server for game/ on this machine only, no install and no dependency: it serves the game's
-// own files off the loopback address and prints the address to open in desktop Chrome.
+// A static server for game/ on the loopback address only: no install, no build step, the game's own files
+// out of the folder beside it. `node serve.ts` then open the address it prints in desktop Chrome.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(new URL('./game', import.meta.url)));
 const PORT = Number.parseInt(process.env.PORT ?? '', 10) || 8080;
-const TYPES = {
+
+const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -24,7 +25,7 @@ const server = createServer(async (request, response) => {
   const path = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
   const full = join(ROOT, normalize(path).replace(/^(\.\.[/\\])+/, ''));
   if (!full.startsWith(ROOT)) {
-    response.writeHead(403).end('outside the game folder');
+    response.writeHead(403, { 'content-type': 'text/plain' }).end('outside the game folder');
     return;
   }
   try {
@@ -41,5 +42,5 @@ const server = createServer(async (request, response) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`Sandcipher on http://localhost:${PORT}/`);
-  console.log('open it in desktop Chrome, a take: /?shot=play&seed=31');
+  console.log(`a take, for a screenshot: http://localhost:${PORT}/?shot=play&seed=31`);
 });

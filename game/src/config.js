@@ -89,9 +89,9 @@ export const BEST_KEY = 'sandcipher.best';
 // colour is already back in the pillar, so a shot is the same picture every time.
 export const TAKES = {
   title: { seed: 31 },
-  play: { seed: 31, hero: 4, casts: 'breach,mend', digs: '6:8,6:9,6:10,6:11,6:12', places: '5:7,5:6,5:5' },
-  spell: { seed: 31, hero: 1, casts: 'pierce,breach,lift', digs: '1:7,1:8,1:9,1:10,2:8,2:9,2:10', places: '1:6,0:9,1:5' },
-  gate: { seed: 31, hero: 5, casts: 'pierce,pierce,mend,breach', digs: '5:8,5:9,5:10,5:11,5:12,5:13,5:14', places: '5:7,4:9,5:6,4:8,5:5' },
-  lost: { seed: 31, hero: 3, casts: 'purge', lost: 'fell down the shaft' },
-  win: { seed: 31, hero: 5, casts: 'pierce,breach,mend,lift', digs: '5:8,5:9,5:10,5:11,5:12,5:13,5:14,5:15,5:16', places: '5:7,4:9,5:6,4:8,5:5' },
+  play: { seed: 31, hero: 4, digs: '6:19,6:20,6:21,5:18,5:19,5:20,5:21,5:22', places: '4:27,4:26,4:25', runes: '0101' },
+  spell: { seed: 31, hero: 2, digs: '3:19,3:20,3:21,3:22,1:18,1:19,1:20,1:21,1:22', places: '2:26,2:25,2:24', runes: '4330' },
+  gate: { seed: 31, hero: 5, digs: '5:19,5:20,5:21,5:22,6:20,6:21,6:22,6:23,6:24', places: '5:26,5:25,6:26,6:25', runes: '2121' },
+  lost: { seed: 31, hero: 3, lost: 'fell down the shaft', runes: '23' },
+  win: { seed: 31, hero: 5, digs: '5:19,5:20,5:21,5:22,5:23', places: '5:26,5:25,5:24', runes: '3030' },
 };

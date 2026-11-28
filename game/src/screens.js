@@ -95,10 +95,8 @@ export function drawCard(ctx, run) {
   else if (run.mode === MODE_LOST) drawLost(ctx, run);
 }
 
-// The takes: a seed, the hero column, the runes already forged and the blocks mined or placed at a stage
-// cell. The glyphs a cast leaves in the rune column are put back as they were, so the rune column shows
-// a real history of the take.
-const CAST_GLYPHS = { pierce: [4, 3], breach: [0, 1], mend: [2, 1], lift: [3, 2] };
+// The takes: a seed, the hero column, the runes already in the column (one digit a glyph) and the blocks
+// mined or placed at a stage cell. The oneicles skipped are already home, so a shot is mid-run.
 
 const CELLS = (text) =>
   (text ?? '')
@@ -107,7 +105,7 @@ const CELLS = (text) =>
     .map((pair) => pair.split(':').map(Number));
 
 export function stageShot(run, take) {
-  const arms = (take.casts ?? '').split(',').filter(Boolean);
+  const mark = (take.runes ?? '').split('').filter((d) => /^\d$/.test(d));
   run.begin(take.seed, take.hero);
 
   function reach(x, y) {
@@ -116,15 +114,18 @@ export function stageShot(run, take) {
     return true;
   }
 
-  for (const arm of arms) {
-    const glyphs = CAST_GLYPHS[arm];
-    if (!glyphs) continue;
-    run.spells.write(glyphs[0]);
-    run.spells.write(glyphs[1]);
-  }
+  // The oneicles are home here: a shot never opens on the three seconds the first one takes.
+  run.goals.skip(7);
+
+  for (const d of mark) run.spells.write(Number(d));
   for (const [x, y] of CELLS(take.digs)) if (reach(x, y) && run.world.canCut(x, y)) run.dig(x, y);
   for (const [x, y] of CELLS(take.places)) if (reach(x, y) && run.world.canBind(x, y)) run.bind(x, y);
-  run.mover.snap(run.world, take.hero);
+  // A take walks its hero to the head of its own pillar and settles the landing there, so every shot shows
+  // the walker on the place it is fighting for, never at the cracked floor.
+  run.walker.y = run.world.topRow[take.hero] - 1;
+  run.walker.ground = true;
+  run.goals.gate.door = run.walker.y;
+  run.settle();
   run.mode = MODE_RUN;
   run.swing = 0.2;
   run.setAim(null);

@@ -10,12 +10,12 @@ const INK = ['#a9d9e8', '#8cc6dc', '#6eacc8', '#5490b0', '#3b7494'];
 const GLINT = '#eaf7ff';
 const WARM = '#f0c477';
 const STONE = {
-  slate: ['#b3c1cf', '#c3d1df', '#dbe7f1'],
-  ash: ['#e0caa8', '#f0dab8', '#fbeacb'],
-  clay: ['#e29375', '#f2a383', '#ffb99a'],
+  slate: ['#93a3b6', '#a9b9cc', '#d8e6f2'],
+  ash: ['#c9b294', '#dfc8a8', '#f8e7c6'],
+  clay: ['#c47a5c', '#db9375', '#fbb79a'],
 };
 // Above the last pillar row the sky takes over, so the window is always filled by the spire.
-const HIGH_SKY = ['#2b2340', '#3d2a49', '#5c3448', '#7d4345', '#a8603f'];
+const HIGH_SKY = ['#161626', '#20203a', '#2c2a4c', '#3a3358', '#4a3d63'];
 
 // A tiny hex blend, enough to darken the sky by the clock without a second palette.
 function mix(from, to, t) {
@@ -30,7 +30,7 @@ function dusk(level) {
 }
 
 function highDusk(level) {
-  return HIGH_SKY.map((stop, i) => mix('#141026', stop, Math.min(1, Math.max(0, level * 1.2 - i * 0.08))));
+  return HIGH_SKY.map((stop, i) => mix('#0e0e1c', stop, Math.min(1, Math.max(0, level * 1.2 - i * 0.08))));
 }
 
 function bands(ctx, from, to, list) {
@@ -52,22 +52,28 @@ export function createPaint(canvas) {
     const sy = y * TILE;
     ctx.fillStyle = base[0];
     ctx.fillRect(sx, sy, TILE, TILE);
-    ctx.fillStyle = base[top ? 2 : 1];
-    ctx.fillRect(sx, sy, TILE, 5);
-    ctx.fillStyle = 'rgba(255, 236, 200, 0.14)';
-    ctx.fillRect(sx + 2, sy + 5, TILE - 4, 2);
+    // Each block is a box of its own: a pale lit top, a face a shade down, and a hard shadow under it. The
+    // gaps between blocks stay dark, so a stack reads as separate blocks and never one wall.
+    ctx.fillStyle = base[2];
+    ctx.fillRect(sx + 1, sy + 1, TILE - 2, 8);
+    ctx.fillStyle = base[1];
+    ctx.fillRect(sx + 1, sy + 9, TILE - 2, TILE - 13);
+    ctx.fillStyle = 'rgba(12, 8, 6, 0.7)';
+    ctx.fillRect(sx, sy + TILE - 3, TILE, 3);
+    ctx.fillRect(sx, sy, 1, TILE);
+    ctx.fillRect(sx + TILE - 1, sy, 1, TILE);
+    ctx.fillStyle = 'rgba(255, 248, 225, 0.35)';
+    ctx.fillRect(sx + 2, sy + 2, TILE - 4, 2);
     if (top) {
       ctx.fillStyle = PILLAR_TINT;
-      for (let i = 0; i < 3; i++) ctx.fillRect(sx + 4 + i * 8, sy + TILE - 6, 5, 2);
+      for (let i = 0; i < 3; i++) ctx.fillRect(sx + 5 + i * 8, sy + TILE - 9, 5, 3);
     } else {
       ctx.fillStyle = base[2];
       for (let i = 0; i < 2; i++) {
         const h = hash3(x, y, i);
-        ctx.fillRect(sx + 3 + (h % 18), sy + 8 + ((h >>> 6) % 15), 6, 2);
+        ctx.fillRect(sx + 4 + (h % 16), sy + 13 + ((h >>> 6) % 10), 6, 2);
       }
     }
-    ctx.fillStyle = 'rgba(18, 11, 7, 0.35)';
-    ctx.fillRect(sx, sy + TILE - 2, TILE, 2);
   }
 
   function glyphAt(x, y, glyph, aimed) {
@@ -107,15 +113,27 @@ export function createPaint(canvas) {
     const sx = w.x * TILE;
     const sy = w.y * TILE;
     const bob = w.leap ? Math.sin((1 - w.leap.t / 0.26) * Math.PI) * 10 : 0;
+    // A hooded walker: a dark cloak, a warm cowl, and a lantern of its own, so it is never lost on a block.
+    const glow = ctx.createRadialGradient(sx + TILE / 2, sy + 10 - bob, 2, sx + TILE / 2, sy + 10 - bob, 26);
+    glow.addColorStop(0, 'rgba(255, 226, 150, 0.4)');
+    glow.addColorStop(1, 'rgba(255, 226, 150, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(sx - 14, sy - 14, TILE + 28, TILE + 28);
+    ctx.fillStyle = '#22301c';
+    ctx.fillRect(sx + 4, sy + 7 - bob, TILE - 8, TILE - 9);
     ctx.fillStyle = PLAYER_GREEN;
-    ctx.fillRect(sx + 4, sy + 6 - bob, TILE - 8, TILE - 8);
-    ctx.fillStyle = '#14301d';
-    ctx.fillRect(sx + (w.facing > 0 ? TILE - 11 : 7), sy + 12 - bob, 4, 4);
-    ctx.fillStyle = '#f4e5c5';
-    ctx.fillRect(sx + (w.facing > 0 ? 6 : TILE - 11), sy + 10 - bob, 5, 8);
+    ctx.fillRect(sx + 4, sy + 3 - bob, TILE - 8, 9);
+    ctx.fillStyle = '#1d2a1a';
+    ctx.fillRect(sx + 7, sy + 10 - bob, TILE - 14, 4);
+    ctx.fillStyle = '#fbf1c8';
+    ctx.fillRect(sx + (w.facing > 0 ? TILE - 10 : 6), sy + 9 - bob, 4, 4);
+    ctx.fillStyle = '#d9b45c';
+    ctx.fillRect(sx + (w.facing > 0 ? TILE - 3 : 1), sy + 14 - bob, 2, 6);
     if (w.carry) {
       ctx.fillStyle = WARM;
-      ctx.fillRect(sx + 5, sy - 8 - bob, TILE - 10, 6);
+      ctx.fillRect(sx + 5, sy - 9 - bob, TILE - 10, 7);
+      ctx.fillStyle = 'rgba(60, 34, 12, 0.6)';
+      ctx.fillRect(sx + 5, sy - 4 - bob, TILE - 10, 2);
     }
   }
 
@@ -125,7 +143,7 @@ export function createPaint(canvas) {
     bands(ctx, 0, split, highDusk(level));
     bands(ctx, split, VIEW_H, dusk(level));
     const shaft = ctx.createRadialGradient(VIEW_W / 2, 0, 20, VIEW_W / 2, 0, VIEW_H * 0.9);
-    shaft.addColorStop(0, 'rgba(255, 238, 196, 0.30)');
+    shaft.addColorStop(0, 'rgba(255, 238, 196, 0.16)');
     shaft.addColorStop(1, 'rgba(255, 238, 196, 0)');
     ctx.fillStyle = shaft;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -141,13 +159,17 @@ export function createPaint(canvas) {
     ctx.beginPath();
     ctx.arc(VIEW_W * 0.78, 54, 13, 0, Math.PI * 2);
     ctx.fill();
-    // The skyline of the far spires: dark towers of their own, never the playfield.
+    // The skyline of the far spires: heights and dashes of their own, never the playfield.
     for (let i = 0; i < 9; i++) {
-      const w = 44 + (hash3(i, 3) % 40);
+      const w = 34 + (hash3(i, 3) % 46);
       const x = (i * 128 + (hash3(i, 4) % 60)) % (VIEW_W + 60) - 40;
-      const top = 120 + (hash3(i, 5) % 190);
-      ctx.fillStyle = 'rgba(20, 15, 26, 0.55)';
+      const top = 110 + (hash3(i, 5) % 210);
+      ctx.fillStyle = 'rgba(8, 7, 18, 0.6)';
       ctx.fillRect(x, top, w, VIEW_H - top);
+      ctx.fillStyle = 'rgba(255, 236, 190, 0.22)';
+      for (let d = top + 12; d < VIEW_H; d += 18) {
+        if (hash3(i, d, 6) % 3 !== 0) ctx.fillRect(x + 6 + (hash3(i, d) % (w - 12)), d, 4, 3);
+      }
     }
   }
 

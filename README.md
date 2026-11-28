@@ -28,7 +28,7 @@ column hides a free oneicle behind it, but a column dug past its scar falls into
 
     node serve.ts
 
-This serves `game/` at http://localhost:8080 for desktop Chrome. Left click reads a glyph or mines a
+That serves `game/` at http://localhost:8080 for desktop Chrome. Left click reads a glyph or mines a
 block; right click spirals a block off a head; SPACE forges the word at the head of the runebook and
 leaps a chasm; A and D step; P pauses.
 
@@ -39,7 +39,7 @@ Staged takes for screenshots: `/?shot=title`, `/?shot=play`, `/?shot=spell`, `/?
 
     rm -rf out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-This copies `game/` and `screenshots/` into the output folder and writes `dossier.json` beside them using
+That copies `game/` and `screenshots/` into the output folder and writes `dossier.json` beside them with
 `vendor/makefun-game.ts`, which stays untouched from the kit.
 
 ## Layout

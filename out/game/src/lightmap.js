@@ -3,7 +3,7 @@
 // The sheet is repainted once a frame and then stretched over the stage.
 import { LIGHT_CAP, LIGHT_LAMP, SHARD } from './config.js';
 
-const DARKEST = 0.6;
+const FLOOR_SHADE = 0.6;
 
 export function createLightMap(cols, rows) {
   const sheet = document.createElement('canvas');
@@ -14,13 +14,11 @@ export function createLightMap(cols, rows) {
 
   // The number of unlit cells between this cell and the nearest lit cell above it.
   function buriedDepth(lit, x, y) {
-    let row = y - 1;
     let buried = 0;
 
-    while (row >= 0) {
+    for (let row = y - 1; row >= 0; row--) {
       if (lit[x] && lit[x][row]) break;
       buried += 1;
-      row -= 1;
     }
 
     return buried;
@@ -32,12 +30,14 @@ export function createLightMap(cols, rows) {
     return Math.min(LIGHT_CAP, 1 + Math.floor(buriedDepth(lit, x, y) / 9));
   }
 
-  // Bake one shade level into one sheet pixel.
+  // Bake one shade level into one sheet pixel: a warm sheen under a dark wash.
   function shadePixel(x, y, shade) {
-    pen.fillStyle = `rgba(255, 244, 214, ${0.2 * (1 - shade / LIGHT_CAP)})`;
+    const depth = shade / LIGHT_CAP;
+
+    pen.fillStyle = `rgba(255, 244, 214, ${0.2 * (1 - depth)})`;
     pen.fillRect(x, y, 1, 1);
 
-    pen.fillStyle = `rgba(9, 5, 3, ${(shade / LIGHT_CAP) * DARKEST})`;
+    pen.fillStyle = `rgba(9, 5, 3, ${depth * FLOOR_SHADE})`;
     pen.fillRect(x, y, 1, 1);
   }
 
@@ -69,8 +69,7 @@ export function createLightMap(cols, rows) {
       for (let dy = -1; dy <= 2; dy++) {
         const x = walker.x + dx;
         const y = walker.y + dy;
-        const outside = x < 0 || y < 0 || x >= cols || y >= rows;
-        if (outside) continue;
+        if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
 
         const away = Math.abs(dx) + Math.abs(dy);
         if (away > LIGHT_LAMP - 4) continue;

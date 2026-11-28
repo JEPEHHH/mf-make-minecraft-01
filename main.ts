@@ -11,14 +11,14 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 
-// The repository root, derived from this module's own address.
+// The repository root, read off this module's own address.
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 
-// Under the grader this resolves to /output; outside it, the named folder.
+// Under the grader this lands on /output; outside it, on the folder named in the environment.
 const OUTPUT = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 
-// The scorer's caps, restated here: the dossier text cap changes the bytes written, and the rest are the
-// same refusals the gate applies.
+// The scorer's caps, restated here: the dossier's text cap changes the bytes written, and the rest are the
+// very refusals the gate applies.
 const CAPS = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
@@ -30,16 +30,17 @@ const CAPS = {
 // Clearing these first keeps two runs over one commit identical.
 const OWNED = ['game', 'screenshots', 'dossier.json'];
 
-// Count regular files below a folder, the number the closing line reports.
+// Count the regular files below a folder, the number the closing line reports.
 function regularFiles(folder: string): number {
-  const stack = [folder];
+  const pending = [folder];
   let found = 0;
 
-  while (stack.length > 0) {
-    const here = stack.pop() as string;
+  while (pending.length > 0) {
+    const here = pending.pop() as string;
+
     for (const name of readdirSync(here)) {
       const path = join(here, name);
-      if (statSync(path).isDirectory()) stack.push(path);
+      if (statSync(path).isDirectory()) pending.push(path);
       else found += 1;
     }
   }
@@ -47,7 +48,8 @@ function regularFiles(folder: string): number {
   return found;
 }
 
-// Copy a repository folder over its destination. screenshots/ is created even when the repository has none.
+// Copy one repository folder over its destination. screenshots/ is created even when the repository holds
+// none, so the dossier always describes the folder the gate expects.
 function stage(name: string): void {
   const destination = join(OUTPUT, name);
   rmSync(destination, { recursive: true, force: true });

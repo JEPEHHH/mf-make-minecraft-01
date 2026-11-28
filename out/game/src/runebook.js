@@ -10,12 +10,13 @@ const INK = '#f0dcbc';
 const GLOW = '#a98bd6';
 const HEAD_MARK = '#f0c477';
 
-// The panel box and the lines inside it, measured once.
+// The panel box, and every row measured off its top edge.
 const BOX = { x: VIEW_W - 218, y: 246, w: 196, h: 236 };
-const ROW_TOP = BOX.y + 52;
-const ROW_STEP = 18;
-const STRIP_TOP = BOX.y + 200;
-const BAR_TOP = BOX.y + 194;
+const LIST_TOP = BOX.y + 52;
+const LIST_STEP = 18;
+const STRIP_Y = BOX.y + 200;
+const BAR_Y = BOX.y + 194;
+const INNER = BOX.x + 12;
 
 // Set the panel's face at one size, with an optional weight.
 function face(ctx, size, weight = '') {
@@ -27,22 +28,22 @@ function heading(ctx) {
   ctx.fillStyle = FAINT;
 
   face(ctx, 13);
-  ctx.fillText('runebook', BOX.x + 12, BOX.y + 22);
+  ctx.fillText('runebook', INNER, BOX.y + 22);
 
   face(ctx, 11);
-  ctx.fillText('four glyphs on the head, SPACE', BOX.x + 12, BOX.y + 39);
+  ctx.fillText('four glyphs on the head, SPACE', INNER, BOX.y + 39);
 }
 
 // One column entry: a pigment chip cut with two ink bars, then the word it completes.
 function entry(ctx, rune, rowY, isHead) {
-  const palette = GLYPH_PALETTE[rune.glyph % GLYPH_PALETTE.length];
+  const { tint, ink } = GLYPH_PALETTE[rune.glyph % GLYPH_PALETTE.length];
 
-  ctx.fillStyle = palette.tint;
-  ctx.fillRect(BOX.x + 12, rowY, 15, 13);
+  ctx.fillStyle = tint;
+  ctx.fillRect(INNER, rowY, 15, 13);
 
-  ctx.fillStyle = palette.ink;
-  ctx.fillRect(BOX.x + 16, rowY + 4, 7, 2);
-  ctx.fillRect(BOX.x + 16, rowY + 8, 7, 2);
+  ctx.fillStyle = ink;
+  ctx.fillRect(INNER + 4, rowY + 4, 7, 2);
+  ctx.fillRect(INNER + 4, rowY + 8, 7, 2);
 
   if (rune.word) {
     ctx.fillStyle = INK;
@@ -53,7 +54,7 @@ function entry(ctx, rune, rowY, isHead) {
   if (isHead) {
     ctx.strokeStyle = HEAD_MARK;
     ctx.lineWidth = 2;
-    ctx.strokeRect(BOX.x + 11, rowY - 1, 17, 15);
+    ctx.strokeRect(INNER - 1, rowY - 1, 17, 15);
   }
 }
 
@@ -61,29 +62,30 @@ function entry(ctx, rune, rowY, isHead) {
 function headStrip(ctx, run, runes) {
   if (runes.length === 0) return;
 
-  const head = runes.slice(-4);
-  const spelled = head.length === 4 ? wordOf(head.map((rune) => rune.glyph)) : null;
+  const headFour = runes.slice(-4);
+  const spelled = headFour.length === 4 ? wordOf(headFour.map((rune) => rune.glyph)) : null;
   const shown = spelled ?? (runes.length >= 4 ? run.lastWord ?? null : null);
 
-  head.forEach((rune, index) => {
+  headFour.forEach((rune, index) => {
     ctx.fillStyle = GLYPH_PALETTE[rune.glyph % GLYPH_PALETTE.length].tint;
-    ctx.fillRect(BOX.x + 12 + index * 20, STRIP_TOP, 17, 9);
+    ctx.fillRect(INNER + index * 20, STRIP_Y, 17, 9);
   });
 
   ctx.fillStyle = shown ? INK : FAINT;
   face(ctx, 12);
-  ctx.fillText(shown ? shown.label : 'no word on the head', BOX.x + 12, BOX.y + 228);
+  ctx.fillText(shown ? shown.label : 'no word on the head', INNER, BOX.y + 228);
 }
 
 // A slim bar showing how long the newest glyph has left.
 function lifeBar(ctx, run, latest) {
   const life = latest ? Math.max(0, RUNE_TIME - (run.tick - latest.at) / 60) : 0;
+  const span = BOX.w - 24;
 
   ctx.fillStyle = '#3a2b22';
-  ctx.fillRect(BOX.x + 12, BAR_TOP, BOX.w - 24, 4);
+  ctx.fillRect(INNER, BAR_Y, span, 4);
 
   ctx.fillStyle = GLOW;
-  ctx.fillRect(BOX.x + 12, BAR_TOP, (BOX.w - 24) * (life / RUNE_TIME), 4);
+  ctx.fillRect(INNER, BAR_Y, span * (life / RUNE_TIME), 4);
 }
 
 export function drawRunebook(ctx, run) {
@@ -101,14 +103,16 @@ export function drawRunebook(ctx, run) {
   if (runes.length === 0) {
     ctx.fillStyle = FAINT;
     face(ctx, 13);
-    ctx.fillText('empty, read a glyph', BOX.x + 12, BOX.y + 66);
+    ctx.fillText('empty, read a glyph', INNER, BOX.y + 66);
   }
 
   // Only the newest eight entries fit the panel.
   const first = Math.max(0, runes.length - 8);
+  let rowY = LIST_TOP;
+
   for (let index = first; index < runes.length; index++) {
-    const newest = index === runes.length - 1;
-    entry(ctx, runes[index], ROW_TOP + (index - first) * ROW_STEP, newest);
+    entry(ctx, runes[index], rowY, index === runes.length - 1);
+    rowY += LIST_STEP;
   }
 
   headStrip(ctx, run, runes);

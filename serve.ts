@@ -20,7 +20,7 @@ const TYPES: Record<string, string> = {
   '.wav': 'audio/wav',
 };
 
-// Split a request path into a file below game/, or null if it would climb out. A folder request becomes
+// Turn a request path into a file below game/, or null if it would climb out. A folder request becomes
 // that folder's index.html.
 function resolveRequest(pathname: string): string | null {
   let decoded: string;
@@ -49,12 +49,12 @@ const server = createServer(async (request, response) => {
   }
 
   try {
-    const content = await readFile(target);
+    const body = await readFile(target);
     response.writeHead(200, {
       'content-type': TYPES[extname(target)] ?? 'application/octet-stream',
       'cache-control': 'no-store',
     });
-    response.end(content);
+    response.end(body);
   } catch {
     response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
     response.end(`no such file: ${asked.pathname}`);

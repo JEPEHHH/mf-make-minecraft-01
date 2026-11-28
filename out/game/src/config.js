@@ -1,22 +1,24 @@
-// The spire's tuning sheet. Grid measurements, pigments, the eight words, the clocks and the staged take
-// recipes all live here, so the simulation, the painter and the screenshot stager agree on every number.
+// The tuning sheet of the spire. Grid measurements, pigments, the eight words, the clocks, and the recipes
+// for the staged takes all sit here, so the simulation, the painter and the screenshot stager agree on
+// every number.
 
-// --- measurements ----------------------------------------------------------------------------------
+// --- the grid --------------------------------------------------------------------------------------
 export const TILE = 30;
 export const COLS = 10;
 export const ROWS = 33;
 
-// The stage shows thirty-two tiles across and twenty down.
+// The stage is thirty-two tiles wide and twenty tall.
 export const VIEW_W = TILE * 32;
 export const VIEW_H = TILE * 20;
 
+// One simulation step, in seconds.
 export const STEP = 1 / 60;
 
 // The cracked bed is two rows deep; the ceiling slab hangs one row under the top.
 export const FLOOR_ROWS = 2;
 export const CEIL_ROW = 1;
 
-// Layout arithmetic older than the current stage still asks for these.
+// Layout arithmetic from older stages still expects these.
 export const GUTTER = 45;
 export const MARGIN = 20;
 export const STEP_SECONDS = 0.075;
@@ -30,37 +32,33 @@ export const SHARD = 3;
 export const KIND_LABEL = { [BEDROCK]: 'cracked floor', slate: 'slate', ash: 'ash', clay: 'clay' };
 
 // --- pigments --------------------------------------------------------------------------------------
-// One pair per glyph: the face colour first, the ink cut into it second.
-const DYES = [
-  ['#c8563c', '#ffe6cf'],
-  ['#d4a13a', '#2a1d0b'],
-  ['#4fa5a2', '#0b2323'],
-  ['#9c6bd4', '#f0e5ff'],
-  ['#6cb257', '#10240d'],
-  ['#e0dcc8', '#26211a'],
-  ['#e07b3f', '#2b1408'],
-  ['#7d8fa8', '#0e1620'],
+// One pair per glyph: the face colour, then the ink cut into it.
+export const GLYPH_PALETTE = [
+  { tint: '#c8563c', ink: '#ffe6cf' },
+  { tint: '#d4a13a', ink: '#2a1d0b' },
+  { tint: '#4fa5a2', ink: '#0b2323' },
+  { tint: '#9c6bd4', ink: '#f0e5ff' },
+  { tint: '#6cb257', ink: '#10240d' },
+  { tint: '#e0dcc8', ink: '#26211a' },
+  { tint: '#e07b3f', ink: '#2b1408' },
+  { tint: '#7d8fa8', ink: '#0e1620' },
 ];
-
-export const GLYPH_PALETTE = DYES.map(([tint, ink]) => ({ tint, ink }));
 
 export const PILLAR_TINT = '#8a7355';
 export const PLAYER_GREEN = '#d8e36a';
 
 // --- words -----------------------------------------------------------------------------------------
-// id, label, the four pigments that spell it, the spare glyphs it burns, one line of help.
-const WORD_SHEET = [
-  ['breach', 'Breach', '1010', 2, 'punches the wall beside you open'],
-  ['mend', 'Mend', '2121', 1, 'lifts the pile back out of your own gate'],
-  ['lift', 'Lift', '3232', 3, 'hurls the walker three blocks up the shaft'],
-  ['pierce', 'Pierce', '4343', 0, 'drills a line three blocks down'],
-  ['plank', 'Plank', '5454', 1, 'sets a plank under you, and you carry it'],
-  ['purge', 'Purge', '6565', 4, 'hurls the walker back to its own pillar'],
-  ['blaze', 'Blaze', '7676', 3, 'melts the whole pillar to a chasm'],
-  ['quench', 'Quench', '0101', 2, 'solidifies the chasm under you'],
+// Each word names the spelling it needs, the spare glyphs it burns, and one line of help.
+export const WORDS = [
+  { id: 'breach', label: 'Breach', spell: '1010', cost: 2, blurb: 'punches the wall beside you open' },
+  { id: 'mend', label: 'Mend', spell: '2121', cost: 1, blurb: 'lifts the pile back out of your own gate' },
+  { id: 'lift', label: 'Lift', spell: '3232', cost: 3, blurb: 'hurls the walker three blocks up the shaft' },
+  { id: 'pierce', label: 'Pierce', spell: '4343', cost: 0, blurb: 'drills a line three blocks down' },
+  { id: 'plank', label: 'Plank', spell: '5454', cost: 1, blurb: 'sets a plank under you, and you carry it' },
+  { id: 'purge', label: 'Purge', spell: '6565', cost: 4, blurb: 'hurls the walker back to its own pillar' },
+  { id: 'blaze', label: 'Blaze', spell: '7676', cost: 3, blurb: 'melts the whole pillar to a chasm' },
+  { id: 'quench', label: 'Quench', spell: '0101', cost: 2, blurb: 'solidifies the chasm under you' },
 ];
-
-export const WORDS = WORD_SHEET.map(([id, label, spell, cost, blurb]) => ({ id, label, spell, cost, blurb }));
 
 // --- clocks and allowances -------------------------------------------------------------------------
 export const SPELL_WINDOW = 78; // ticks a glyph could sit in the column before it would leave
@@ -76,7 +74,7 @@ export const GRIND_EVERY = 2;
 export const SLY_EVERY = 3;
 export const SCAR_GRACE = 2;
 
-// --- walker ----------------------------------------------------------------------------------------
+// --- the walker ------------------------------------------------------------------------------------
 export const WALK_SPEED = 3.4;
 export const SWING_TIME = 0.24;
 export const GRAVITY = 34;
@@ -85,7 +83,7 @@ export const JUMP = 11.2;
 
 // A dusk leaves a pillar at its foot plus two supports.
 export const GRAVE_TURNS = 3;
-// Bites a pillar can take before the scar runs through it.
+// How many bites a pillar takes before the scar runs through it.
 export const GRIND_LIMIT = 9;
 
 export const POCKET_DEPTH = 3;
@@ -99,8 +97,8 @@ export const HERO_COLOUR = '#ffcf7a';
 export const BEST_KEY = 'sandcipher.best';
 
 // --- staged takes ----------------------------------------------------------------------------------
-// A take names a seed, the hero pillar, the cells dug or built, the glyphs already written, and either
-// a line of narration or the reason the walker is already out.
+// A take names a seed, the hero pillar, the cells to dig or build, the glyphs already written, and
+// either a line of narration or the reason the walker is already out.
 export const TAKES = {
   title: { seed: 31 },
 

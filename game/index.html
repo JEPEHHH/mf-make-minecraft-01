@@ -7,7 +7,7 @@
 <style>
   /* The shrine at night: seven shades, each named for what it is. */
   :root {
-    --pit: #070503;
+    --darkest: #070503;
     --soot: #0e0a07;
     --stone: #1b140e;
     --frame: #4c3824;
@@ -22,7 +22,7 @@
 
   html {
     height: 100%;
-    background: var(--pit);
+    background: var(--darkest);
   }
 
   /* One centred column holding the lintel, the stage and the legend. */
@@ -37,7 +37,7 @@
     -webkit-font-smoothing: antialiased;
     background:
       radial-gradient(ellipse at 50% 14%, rgba(126, 84, 42, 0.2), transparent 54%),
-      radial-gradient(ellipse at 50% 108%, #17100a 0%, var(--pit) 64%);
+      radial-gradient(ellipse at 50% 108%, #17100a 0%, var(--darkest) 64%);
   }
 
   /* A vignette settles over the shrine, never over the pointer. */

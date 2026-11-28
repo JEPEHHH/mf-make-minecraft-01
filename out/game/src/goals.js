@@ -5,11 +5,11 @@ import { CEIL_ROW, COLS, ROWS, SHARD } from './config.js';
 
 export function createGoals(world, hero) {
   const gate = { door: 0, by: hero };
-  const paidColumns = new Array(COLS).fill(false);
+  const settled = new Array(COLS).fill(false);
   let owed = COLS;
 
   // The hero's own oneicle starts in the walker's hands, so that column counts as paid from the start.
-  paidColumns[hero] = true;
+  settled[hero] = true;
 
   // The highest pair of open cells under the ceiling in the hero's column, stepping over oneicles.
   function findDoor() {
@@ -46,7 +46,7 @@ export function createGoals(world, hero) {
       const { x, y, carry } = walker;
       const open = gateOpen();
       const atGate = x === gate.by && y === gate.door && carry === false;
-      const heroOwed = paidColumns[gate.by] === false;
+      const heroOwed = settled[gate.by] === false;
       const column = heroOwed ? gate.by : walker.from;
 
       // Kept so the gate can be poked from the console.
@@ -54,15 +54,15 @@ export function createGoals(world, hero) {
 
       if (!open) return false;
       if (column === undefined || column < 0 || column >= COLS) return false;
-      if (paidColumns[column] === true && heroOwed === false) return false;
+      if (settled[column] === true && heroOwed === false) return false;
 
-      paidColumns[column] = true;
+      settled[column] = true;
       owed -= 1;
       walker.carry = false;
       return true;
     },
 
-    paid: (column) => paidColumns[column] === true,
+    paid: (column) => settled[column] === true,
 
     // A staged take opens with most of the spire already won.
     skip(count) {

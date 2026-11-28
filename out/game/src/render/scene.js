@@ -1,5 +1,6 @@
-// The frame factory: it owns the canvas and the light sheet, and nothing else. Backdrop, baked light, the
-// spire tiles, the light sheet over them, the walker with its motes, then the red hurt wash.
+// The frame factory: it owns the canvas and the light sheet, and nothing else. Each frame paints the
+// backdrop, bakes the light, the ceiling and spire tiles, the light sheet over them, the walker with its
+// motes, the embers, then the red hurt wash.
 import { ROWS, TILE, VIEW_H, VIEW_W } from '../config.js';
 import { createLightMap } from '../lightmap.js';
 import { drawBackdrop, drawEmbers } from './backdrop.js';
@@ -9,31 +10,33 @@ export function createPaint(canvas) {
   const ctx = canvas.getContext('2d');
   const light = createLightMap(VIEW_W / TILE, ROWS);
 
+  // Everything the spire draws shares the stage offset; the backdrop and light sheet do not.
+  function withStageOffset(camX, lift, paintSpire) {
+    ctx.save();
+    ctx.translate(-camX, lift);
+    paintSpire();
+    ctx.restore();
+  }
+
   function drawFrame(game) {
     const camX = Math.round(game.camX ?? 0);
     const lift = Math.round(game.pan ?? 0);
     const level = game.clockNight ?? 0;
 
-    // The far layer and the light sheet are outside the stage offset.
     drawBackdrop(ctx, level, lift);
-
     light.bake(game.world, game.walker);
 
-    // The spire moves with the stage offset.
-    ctx.save();
-    ctx.translate(-camX, lift);
-    drawCeiling(ctx, game.world);
-    drawSpireTiles(ctx, game);
-    ctx.restore();
+    withStageOffset(camX, lift, () => {
+      drawCeiling(ctx, game.world);
+      drawSpireTiles(ctx, game);
+    });
 
     light.blit(ctx, TILE, -camX, lift);
 
-    // The walker and its motes share the same offset.
-    ctx.save();
-    ctx.translate(-camX, lift);
-    drawWalkerSprite(ctx, game.walker);
-    game.fx.draw(ctx);
-    ctx.restore();
+    withStageOffset(camX, lift, () => {
+      drawWalkerSprite(ctx, game.walker);
+      game.fx.draw(ctx);
+    });
 
     drawEmbers(ctx, game.tick, game.clockNight);
 

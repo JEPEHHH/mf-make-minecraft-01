@@ -14,10 +14,10 @@ const MAX_FRAME = 0.25;
 
 const canvas = document.getElementById('view');
 const params = new URLSearchParams(window.location.search);
-const shot = params.get('shot');
+const shotName = params.get('shot');
 
-const seedArg = Number.parseInt(params.get('seed') ?? '', 10);
-const seed = Number.isInteger(seedArg) ? seedArg >>> 0 : Math.floor(Math.random() * 4294967296);
+const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
+const seed = Number.isInteger(seedParam) ? seedParam >>> 0 : Math.floor(Math.random() * 4294967296);
 
 const run = createRun(seed);
 
@@ -39,29 +39,34 @@ function stagePoint(event) {
 
 // One key press, one action. Space leaps on the field and confirms on a card.
 function actOn(code) {
-  if (code === 'KeyA' || code === 'ArrowLeft') {
-    run.walk(-1);
-    return;
-  }
+  switch (code) {
+    case 'KeyA':
+    case 'ArrowLeft':
+      run.walk(-1);
+      return;
 
-  if (code === 'KeyD' || code === 'ArrowRight') {
-    run.walk(1);
-    return;
-  }
+    case 'KeyD':
+    case 'ArrowRight':
+      run.walk(1);
+      return;
 
-  if (code === 'Space') {
-    if (run.mode === MODE_RUN) run.jump();
-    else run.confirm();
-    return;
-  }
+    case 'Space':
+      if (run.mode === MODE_RUN) run.jump();
+      else run.confirm();
+      return;
 
-  if (code === 'KeyP') run.input({ pause: true });
+    case 'KeyP':
+      run.input({ pause: true });
+      return;
+
+    default:
+      return;
+  }
 }
 
 function bindInput() {
   window.addEventListener('keydown', (event) => {
-    const blocked = event.code === 'Space' || event.code.startsWith('Arrow');
-    if (blocked) event.preventDefault();
+    if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
 
     heldKeys.add(event.code);
     openAudio();
@@ -101,7 +106,7 @@ function paintFrame() {
   if (run.mode === MODE_RUN) drawHud(paint.ctx, run);
   else drawCard(paint.ctx, run);
 
-  window.__ready = !shot;
+  window.__ready = !shotName;
 }
 
 // Stage a take from shots.json: the run performs the recipe and the stage paints its real frame.
@@ -164,8 +169,8 @@ if (loader) loader.classList.add('gone');
 
 bindInput();
 
-if (shot) {
-  playShot(shot);
+if (shotName) {
+  playShot(shotName);
 } else {
   run.toTitle(seed);
   startLoop();

@@ -2,21 +2,25 @@
 // empty book. Anything else, a block sitting in the doorway included, is refused.
 import { MODE_RUN } from './modes.js';
 
+// How many runes the book is holding; a book with any rune in it keeps the gate shut.
 export function heldGlyphs(run) {
   return run.spells.list().length;
 }
 
 export function giveAtGate(run, note) {
-  if (run.mode !== MODE_RUN || run.walker.dead) return false;
-
   const w = run.walker;
-  const onHead = w.x === run.hero && w.y === run.goals.door();
-  if (!onHead || w.carry || heldGlyphs(run) > 0) return false;
+  const playing = run.mode === MODE_RUN && !w.dead;
+  if (!playing) return false;
 
-  const openBefore = run.goals.gateOpen();
+  const standingOnHead = w.x === run.hero && w.y === run.goals.door();
+  const handsFull = w.carry || heldGlyphs(run) > 0;
+  if (!standingOnHead || handsFull) return false;
+
+  const wasOpen = run.goals.gateOpen();
   const paid = run.goals.pay(w);
 
-  if (!paid && run.goals.remaining > 0 && !openBefore) {
+  // A pile over the doorway is worth saying out loud, but only once.
+  if (!paid && run.goals.remaining > 0 && !wasOpen) {
     note('a block sits in the gate: lift it out');
   }
 

@@ -18,6 +18,42 @@ export function headOf(run, column) {
   return ROWS - 2;
 }
 
+// Reading a glyph puts it in the book and leaves the cell empty.
+function readGlyph(run, x, y) {
+  run.spells.write(run.world.glyphAt(x, y));
+  run.world.set(x, y, BLANK);
+  run.runed += 1;
+  sound.rune();
+}
+
+// A oneicle comes straight into the hand.
+function takeOneicle(run, x, y, note) {
+  run.world.set(x, y, BLANK);
+  run.carryClock = CARRIED_TIME;
+  note('the oneicle is in hand: carry it home through the gate');
+  sound.shard();
+
+  // Pulling a oneicle out from under the walker leaves a hole to fall through.
+  if (run.walker.x === x && run.walker.y + 1 === y) {
+    run.walker.y += 1;
+    run.walker.ground = false;
+  }
+}
+
+// A new glyph in open air, where the light allows it.
+function placeGlyph(run, x, y, note) {
+  const allowed = x === run.hero || run.world.canBind(x, y);
+
+  if (!allowed) {
+    note('a glyph only holds in the light of the sky');
+    sound.refuse();
+    return;
+  }
+
+  bindGlyph(run, x, y);
+  sound.bind();
+}
+
 // Left click: read a glyph, take a oneicle, place a glyph, or mine the block clicked.
 export function attack(run, cell, note) {
   if (run.mode !== MODE_RUN || run.walker.dead) return;
@@ -29,40 +65,18 @@ export function attack(run, cell, note) {
 
   const kind = run.world.at(x, y);
 
-  // Reading a glyph puts it in the book and leaves the cell empty.
   if (kind === GLYPH) {
-    run.spells.write(run.world.glyphAt(x, y));
-    run.world.set(x, y, BLANK);
-    run.runed += 1;
-    sound.rune();
+    readGlyph(run, x, y);
     return;
   }
 
-  // A oneicle comes straight into the hand.
   if (kind === SHARD) {
-    run.world.set(x, y, BLANK);
-    run.carryClock = CARRIED_TIME;
-    note('the oneicle is in hand: carry it home through the gate');
-    sound.shard();
-
-    // Pulling a oneicle out from under the walker leaves a hole to fall through.
-    if (run.walker.x === x && run.walker.y + 1 === y) {
-      run.walker.y += 1;
-      run.walker.ground = false;
-    }
+    takeOneicle(run, x, y, note);
     return;
   }
 
-  // Empty air takes a new glyph if the cell is lit; otherwise the light refuses it.
   if (kind === BLANK) {
-    const allowed = x === run.hero || run.world.canBind(x, y);
-    if (!allowed) {
-      note('a glyph only holds in the light of the sky');
-      sound.refuse();
-      return;
-    }
-    bindGlyph(run, x, y);
-    sound.bind();
+    placeGlyph(run, x, y, note);
     return;
   }
 
@@ -78,20 +92,23 @@ export function attack(run, cell, note) {
 
 // Remove a block. Whatever sat on it comes down too, and the walker is never crushed by its own dig.
 export function breakBlock(run, x, y) {
-  const beneathFeet = run.walker.x === x && run.walker.y - 1 === y;
+  const underFeet = run.walker.x === x && run.walker.y - 1 === y;
   run.world.set(x, y, BLANK);
 
   const above = run.world.at(x, y - 1);
-  if (above === GLYPH) breakBlock(run, x, y - 1);
-  else if (above === SHARD) run.world.set(x, y - 1, BLANK);
+  if (above === GLYPH) {
+    breakBlock(run, x, y - 1);
+  } else if (above === SHARD) {
+    run.world.set(x, y - 1, BLANK);
+  }
 
   if (run.walker.x === x && run.walker.y + 1 === y) run.mover.release();
-  else if (beneathFeet) run.walker.carry = false;
+  else if (underFeet) run.walker.carry = false;
 
   sound.bite();
 }
 
-// Right click: spiral one block off a pillar's head. A oneicle goes with it; a glyph blocks the spiral
+// Right click: spiral one block off a pillar's head. A oneicle goes with it; a glyph holds the spiral back
 // until it has been read.
 export function spiral(run, cell, note) {
   if (run.mode !== MODE_RUN || run.walker.dead) return;
@@ -197,10 +214,10 @@ export function jump(run, note) {
     return;
   }
 
-  const before = run.walker.y;
+  const heightBefore = run.walker.y;
   run.walker.carry = false;
   run.mover.step(run.world, run.walker.facing);
-  if (run.walker.y <= before) run.mover.land(0);
+  if (run.walker.y <= heightBefore) run.mover.land(0);
   giveAtGate(run, note);
 }
 
@@ -223,8 +240,10 @@ export function advance(run, dt, note) {
   dayClock(run, dt, note);
   if (run.mode !== MODE_RUN) return;
 
+  // A block only stays in the hand for a little while.
   if (run.carryClock > 0) {
     run.carryClock -= dt;
+
     if (run.carryClock <= 0 && run.walker.carry) {
       run.walker.carry = false;
       note('the block slipped out of your hands');
@@ -245,7 +264,11 @@ export function advance(run, dt, note) {
     run.walker.hp = (run.walker.hp ?? CHASM_HP) - 1;
     chasmHit(run, note);
 
-    if (run.walker.hp <= 0) run.mover.kill('the mark ran out under the fall');
+    if (run.walker.hp <= 0) {
+      run.mover.kill('the mark ran out under the fall');
+      return;
+    }
+
     return;
   }
 

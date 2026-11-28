@@ -1,30 +1,30 @@
-// Sandcipher ships no audio files: every sound is a short oscillator tone or a burst of noise built with
-// the Web Audio API. The context opens on the first key or click, and staged shots keep it silent.
-let ctx = null;
-let silent = false;
+// Sandcipher ships no audio files: every sound is a short oscillator tone or a burst of noise made with the
+// Web Audio API. The context opens on the first key or click, and staged takes keep it silent.
+let context = null;
+let muted = false;
 
 export function openAudio() {
-  const Audio = window.AudioContext || window.webkitAudioContext;
+  const Ctor = window.AudioContext || window.webkitAudioContext;
 
-  if (ctx === null && Audio) ctx = new Audio();
-  if (ctx && ctx.state === 'suspended') ctx.resume();
+  if (context === null && Ctor) context = new Ctor();
+  if (context && context.state === 'suspended') context.resume();
 }
 
 export function quietAudio(on) {
-  silent = on;
+  muted = on;
 }
 
 function audible() {
-  return ctx !== null && silent === false;
+  return context !== null && muted === false;
 }
 
 // One fading oscillator, optionally sliding away from its starting pitch.
 function tone(freq, length, shape = 'sine', level = 0.06, glide = 0) {
   if (!audible()) return;
 
-  const at = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const amp = ctx.createGain();
+  const at = context.currentTime;
+  const osc = context.createOscillator();
+  const amp = context.createGain();
 
   osc.type = shape;
   osc.frequency.setValueAtTime(freq, at);
@@ -34,7 +34,7 @@ function tone(freq, length, shape = 'sine', level = 0.06, glide = 0) {
   amp.gain.exponentialRampToValueAtTime(0.0001, at + length);
 
   osc.connect(amp);
-  amp.connect(ctx.destination);
+  amp.connect(context.destination);
   osc.start(at);
   osc.stop(at + length + 0.02);
 }
@@ -43,21 +43,22 @@ function tone(freq, length, shape = 'sine', level = 0.06, glide = 0) {
 function burst(length, level = 0.05) {
   if (!audible()) return;
 
-  const size = Math.floor(ctx.sampleRate * length);
-  const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
+  const size = Math.floor(context.sampleRate * length);
+  const buffer = context.createBuffer(1, size, context.sampleRate);
+  const samples = buffer.getChannelData(0);
 
   for (let i = 0; i < size; i++) {
-    data[i] = (Math.random() * 2 - 1) * (1 - i / size);
+    samples[i] = (Math.random() * 2 - 1) * (1 - i / size);
   }
 
-  const src = ctx.createBufferSource();
-  const amp = ctx.createGain();
+  const source = context.createBufferSource();
+  const amp = context.createGain();
+
   amp.gain.value = level;
-  src.buffer = buffer;
-  src.connect(amp);
-  amp.connect(ctx.destination);
-  src.start();
+  source.buffer = buffer;
+  source.connect(amp);
+  amp.connect(context.destination);
+  source.start();
 }
 
 // A small melody: each note begins a gap after the one before it.

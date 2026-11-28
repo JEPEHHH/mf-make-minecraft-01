@@ -1,6 +1,6 @@
-// The full-screen cards and the staged-take replay. A card is drawn over a real game frame, so a staged
-// screenshot still shows the live spire behind the panel. The stager feeds a shots.json recipe through the
-// actual run rather than faking a board.
+// The full-screen cards and the staged-take replay. A card is drawn over a real game frame, so even a
+// staged screenshot shows the live spire behind the panel. The stager feeds a shots.json recipe through
+// the actual run rather than faking a board.
 import { HERO_COLOUR, VIEW_H, VIEW_W } from '../config.js';
 import { MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './modes.js';
 
@@ -10,8 +10,8 @@ const PARCHMENT = '#e7cfab';
 const MUTED = '#a08a6a';
 const INK = '#f0dcbc';
 
-// A dark plate with a brass edge and four bracket ticks; returns where its top edge landed.
-function plate(ctx, width = 560, height = 380) {
+// Draw the dark plate with its brass edge and four bracket ticks. Returns the plate's top edge.
+function frame(ctx, width = 560, height = 380) {
   const left = (VIEW_W - width) / 2;
   const top = (VIEW_H - height) / 2;
 
@@ -31,119 +31,101 @@ function plate(ctx, width = 560, height = 380) {
     ctx.fillRect(cx, cy, 2, arm);
   }
 
-  return { left, top };
+  return top;
 }
 
-// One centred line.
-function say(ctx, text, y, size, colour = INK, weight = '') {
+// One centred line of text.
+function print(ctx, text, y, size, colour = INK, weight = '') {
   ctx.fillStyle = colour;
   ctx.font = `${weight} ${size}px ${FACE}`.trim();
   ctx.textAlign = 'center';
   ctx.fillText(text, VIEW_W / 2, y);
 }
 
-function rule(ctx, y, width = 300) {
+// A hairline divider across the middle of the card.
+function divider(ctx, y, width = 300) {
   ctx.fillStyle = '#6b5638';
   ctx.fillRect(VIEW_W / 2 - width / 2, y, width, 1);
 }
 
 export function drawTitle(ctx, run) {
-  const { top } = plate(ctx, 620, 404);
-  ctx.textAlign = 'center';
+  const top = frame(ctx, 620, 404);
 
-  ctx.fillStyle = BRASS;
-  ctx.font = `13px ${FACE}`;
-  ctx.fillText('a glyph sandbox in the sealed spire', VIEW_W / 2, top + 34);
+  print(ctx, 'a glyph sandbox in the sealed spire', top + 34, 13, BRASS);
+  print(ctx, 'SANDCIPHER', top + 104, 62, HERO_COLOUR, 'bold');
+  divider(ctx, top + 124, 360);
 
-  ctx.fillStyle = HERO_COLOUR;
-  ctx.font = `bold 62px ${FACE}`;
-  ctx.fillText('SANDCIPHER', VIEW_W / 2, top + 104);
-  rule(ctx, top + 124, 360);
-
-  ctx.fillStyle = PARCHMENT;
-  ctx.font = `17px ${FACE}`;
   const pitch = [
     'Ten pillars, ten oneicles, one run.',
     'Dig glyphs, spell words, carry the oneicles home.',
     'If the gate is open the sun pays you: keep its door bare.',
   ];
-  pitch.forEach((line, index) => ctx.fillText(line, VIEW_W / 2, top + 160 + index * 26));
+  pitch.forEach((sentence, index) => print(ctx, sentence, top + 160 + index * 26, 17, PARCHMENT));
 
-  ctx.fillStyle = MUTED;
-  ctx.font = `14px ${FACE}`;
-  [
+  const rules = [
     'left click reads a glyph · SPACE forges a word',
     'right click spirals a block · a oneicle buys two turns',
     'the dusk bites two head blocks every three seconds',
-  ].forEach((line, index) => ctx.fillText(line, VIEW_W / 2, top + 250 + index * 24));
-  rule(ctx, top + 320, 360);
+  ];
+  rules.forEach((sentence, index) => print(ctx, sentence, top + 250 + index * 24, 14, MUTED));
+  divider(ctx, top + 320, 360);
 
-  ctx.fillStyle = HERO_COLOUR;
-  ctx.font = `bold 20px ${FACE}`;
-  ctx.fillText('click or press SPACE to open the spire', VIEW_W / 2, top + 352);
+  print(ctx, 'click or press SPACE to open the spire', top + 352, 20, HERO_COLOUR, 'bold');
 
-  if (run.best > 0) say(ctx, `best score ${run.best}`, top + 384, 14, MUTED);
+  if (run.best > 0) print(ctx, `best score ${run.best}`, top + 384, 14, MUTED);
 }
 
 export function drawPause(ctx) {
-  plate(ctx, 420, 200);
-  say(ctx, 'the spire waits', VIEW_H / 2 - 12, 34, HERO_COLOUR, 'bold');
-  say(ctx, 'press P or SPACE to go on', VIEW_H / 2 + 32, 16, PARCHMENT);
+  frame(ctx, 420, 200);
+  print(ctx, 'the spire waits', VIEW_H / 2 - 12, 34, HERO_COLOUR, 'bold');
+  print(ctx, 'press P or SPACE to go on', VIEW_H / 2 + 32, 16, PARCHMENT);
 }
 
 export function drawWin(ctx, run) {
-  const { top } = plate(ctx, 560, 300);
+  const top = frame(ctx, 560, 300);
 
-  say(ctx, 'the ring is wound', top + 64, 40, HERO_COLOUR, 'bold');
+  print(ctx, 'the ring is wound', top + 64, 40, HERO_COLOUR, 'bold');
 
   const minutes = Math.floor(run.time / 60);
   const seconds = String(Math.floor(run.time % 60)).padStart(2, '0');
-  say(ctx, `every oneicle came home in ${minutes}:${seconds}`, top + 104, 17);
-  say(ctx, `score ${run.score}   ·   glyphs read ${run.runed}   ·   blocks spent ${run.spent}`, top + 136, 16, PARCHMENT);
-  say(ctx, `best score ${run.best}`, top + 170, 15, MUTED);
-  say(ctx, 'press SPACE for another spire', top + 226, 19, HERO_COLOUR, 'bold');
+  print(ctx, `every oneicle came home in ${minutes}:${seconds}`, top + 104, 17);
+  print(ctx, `score ${run.score}   ·   glyphs read ${run.runed}   ·   blocks spent ${run.spent}`, top + 136, 16, PARCHMENT);
+  print(ctx, `best score ${run.best}`, top + 170, 15, MUTED);
+  print(ctx, 'press SPACE for another spire', top + 226, 19, HERO_COLOUR, 'bold');
 }
 
 export function drawLost(ctx, run) {
-  const { top } = plate(ctx, 560, 300);
+  const top = frame(ctx, 560, 300);
 
-  say(ctx, 'the walker is out', top + 64, 40, '#e07b5a', 'bold');
-  say(ctx, run.walker.why, top + 104, 17);
-  say(
+  print(ctx, 'the walker is out', top + 64, 40, '#e07b5a', 'bold');
+  print(ctx, run.walker.why, top + 104, 17);
+
+  const home = run.goals.total - run.goals.remaining;
+  print(
     ctx,
-    `${run.goals.total - run.goals.remaining} of ${run.goals.total} oneicles home · ${run.runed} glyphs read`,
+    `${home} of ${run.goals.total} oneicles home · ${run.runed} glyphs read`,
     top + 136,
     16,
     PARCHMENT,
   );
-  say(ctx, 'press SPACE for another spire', top + 226, 19, HERO_COLOUR, 'bold');
+  print(ctx, 'press SPACE for another spire', top + 226, 19, HERO_COLOUR, 'bold');
 }
 
 export function drawCard(ctx, run) {
-  switch (run.mode) {
-    case MODE_TITLE:
-      drawTitle(ctx, run);
-      break;
-    case MODE_PAUSE:
-      drawPause(ctx);
-      break;
-    case MODE_WIN:
-      drawWin(ctx, run);
-      break;
-    case MODE_LOST:
-      drawLost(ctx, run);
-      break;
-    default:
-      break;
-  }
+  if (run.mode === MODE_TITLE) drawTitle(ctx, run);
+  else if (run.mode === MODE_PAUSE) drawPause(ctx);
+  else if (run.mode === MODE_WIN) drawWin(ctx, run);
+  else if (run.mode === MODE_LOST) drawLost(ctx, run);
 }
 
 // Read an "x:y,x:y" list into number pairs, ignoring anything malformed.
-function coordinatePairs(text) {
+function parsePairs(text) {
   const pairs = [];
+
   for (const token of (text ?? '').split(',')) {
     if (/^\d+:\d+$/.test(token)) pairs.push(token.split(':').map(Number));
   }
+
   return pairs;
 }
 
@@ -160,11 +142,11 @@ export function stageShot(run, take) {
 
   for (const digit of glyphs) run.spells.write(Number(digit));
 
-  for (const [x, y] of coordinatePairs(take.digs)) {
+  for (const [x, y] of parsePairs(take.digs)) {
     if (inside(x, y) && run.world.canCut(x, y)) run.dig(x, y);
   }
 
-  for (const [x, y] of coordinatePairs(take.places)) {
+  for (const [x, y] of parsePairs(take.places)) {
     if (inside(x, y) && run.world.canBind(x, y)) run.bind(x, y);
   }
 

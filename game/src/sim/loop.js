@@ -13,23 +13,24 @@ import { giveAtGate } from './gate.js';
 import { readBest } from './scoring.js';
 
 // Breach: break the head of the column nearest the walker's facing.
-function breach(run) {
+const castBreach = (run) => {
   const w = run.walker;
+  const columns = [w.x + w.facing, w.x - w.facing];
 
-  for (const column of [w.x + w.facing, w.x - w.facing]) {
+  for (const column of columns) {
     if (!run.world.inBounds(column, 0)) continue;
 
     const head = headOf(run, column);
-    const emptyHead = run.world.at(column, head) === BLANK && run.world.at(column, head + 1) === BLANK;
-    if (emptyHead) continue;
+    const bare = run.world.at(column, head) === BLANK && run.world.at(column, head + 1) === BLANK;
+    if (bare) continue;
 
     breakBlock(run, column, head);
-    break;
+    return;
   }
-}
+};
 
 // Mend: lift glyphs and oneicles out of the hero's pile, top first, leaving the gate cell clear.
-function mend(run, note) {
+const castMend = (run, note) => {
   const w = run.walker;
   const door = run.goals.door();
 
@@ -37,24 +38,28 @@ function mend(run, note) {
     const kind = run.world.at(run.hero, y);
     if (kind !== GLYPH && kind !== SHARD) continue;
 
+    const replacement = kind === SHARD ? SHARD : run.world.footKinds[run.hero];
     run.world.set(run.hero, y, BLANK);
-    run.world.set(run.hero, door, kind === SHARD ? SHARD : run.world.footKinds[run.hero]);
+    run.world.set(run.hero, door, replacement);
   }
 
   w.y = Math.min(w.y, door);
   note('the gate pillar is lifted back out of its pile');
-}
+};
 
-function lift(run) {
+// Lift: three blocks straight up the shaft.
+const castLift = (run) => {
   const w = run.walker;
   w.y = Math.max(CEIL_ROW + 1, w.y - 3);
   w.vy = 0;
-}
+};
 
-function pierce(run) {
+// Pierce: drill a short line down, taking any oneicle in it.
+const castPierce = (run) => {
   const w = run.walker;
+  const floor = Math.min(ROWS, w.y + 5);
 
-  for (let y = w.y + 2; y < Math.min(ROWS, w.y + 5); y++) {
+  for (let y = w.y + 2; y < floor; y++) {
     if (run.world.at(w.x, y) === SHARD) {
       run.world.set(w.x, y, BLANK);
       run.carryClock = CARRIED_TIME;
@@ -63,26 +68,30 @@ function pierce(run) {
       run.world.set(w.x, y, BLANK);
     }
   }
-}
+};
 
-function plank(run) {
+// Plank: a block underfoot, carried rather than dropped.
+const castPlank = (run) => {
   const w = run.walker;
   run.world.set(w.x, w.y + 1, run.world.footKinds[w.x]);
   w.carry = true;
   w.ground = true;
   run.carryClock = CARRIED_TIME;
-}
+};
 
-function purge(run) {
+// Purge: back to the hero's own pillar.
+const castPurge = (run) => {
   run.mover.snap(run.world, run.hero);
-}
+};
 
-function blaze(run, note) {
+// Blaze: the column underfoot becomes a chasm.
+const castBlaze = (run, note) => {
   run.world.scar(run.walker.x);
   giveAtGate(run, note);
-}
+};
 
-function quench(run, note) {
+// Quench: solidify the chasm underfoot into a fresh head.
+const castQuench = (run, note) => {
   const w = run.walker;
 
   if (!run.world.chasms[w.x]) {
@@ -98,10 +107,19 @@ function quench(run, note) {
   run.world.set(w.x, bed, run.world.footKinds[w.x]);
   w.y = Math.max(CEIL_ROW + 1, bed - 1);
   w.ground = true;
-}
+};
 
 // One effect per word. Each reads the live walker and world, like the rest of the run.
-const WORD_ACTIONS = { breach, mend, lift, pierce, plank, purge, blaze, quench };
+const WORD_EFFECTS = {
+  breach: castBreach,
+  mend: castMend,
+  lift: castLift,
+  pierce: castPierce,
+  plank: castPlank,
+  purge: castPurge,
+  blaze: castBlaze,
+  quench: castQuench,
+};
 
 export function createRun(seed) {
   const run = {
@@ -134,12 +152,12 @@ export function createRun(seed) {
   };
 
   // The run's one line of narration, which the HUD shows while it fades.
-  run.say = function note(text) {
+  function note(text) {
     run.line = text;
     run.lineT = 1.7;
-  };
-  const note = run.say;
+  }
 
+  run.say = note;
   run.begin = (worldSeed, hero) => begin(run, worldSeed, hero, note);
   run.toTitle = (worldSeed) => toTitle(run, worldSeed);
   run.confirm = () => confirm(run, note);
@@ -151,10 +169,10 @@ export function createRun(seed) {
   // A field click. The pigment is read before the glyph leaves the grid, so the spark keeps its colour.
   run.attack = (cell) => {
     const pigment = cell ? run.world.glyphAt(cell.x, cell.y) : 0;
-    const before = run.runed;
+    const readBefore = run.runed;
 
     attack(run, cell, note);
-    if (cell && run.runed > before) run.fx.spark(cell.x, cell.y, GLYPH_PALETTE[pigment]?.tint);
+    if (cell && run.runed > readBefore) run.fx.spark(cell.x, cell.y, GLYPH_PALETTE[pigment]?.tint);
   };
 
   run.dig = (x, y) => breakBlock(run, x, y);
@@ -168,8 +186,7 @@ export function createRun(seed) {
 
     advance(run, dt, note);
 
-    const landed = airborne && walker.ground && !walker.leap && !walker.dead;
-    if (landed) run.fx.dust(walker.x, walker.y);
+    if (airborne && walker.ground && !walker.leap && !walker.dead) run.fx.dust(walker.x, walker.y);
 
     run.fx.update(dt);
   };
@@ -202,7 +219,10 @@ export function createRun(seed) {
     run.spent += spell.cost + GLYPHS_PER_TURN;
     run.lastWord = spell;
     sound.spell();
-    WORD_ACTIONS[spell.id]?.(run, note);
+
+    const effect = WORD_EFFECTS[spell.id];
+    if (effect) effect(run, note);
+
     note(`${spell.label}: ${spell.blurb}`);
   };
 
@@ -212,6 +232,7 @@ export function createRun(seed) {
       run.confirm();
       return;
     }
+
     if (run.mode !== MODE_RUN || run.walker.dead) return;
 
     if (act.click === 1) run.attack(act.cell);

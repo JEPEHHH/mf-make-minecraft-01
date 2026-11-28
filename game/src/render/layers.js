@@ -6,9 +6,9 @@ import {
 import { SHARD_TILE } from '../tileart.js';
 import { hash3 } from '../rng.js';
 
-const SHARD_INK = ['#a9d9e8', '#8cc6dc', '#6eacc8', '#5490b0', '#3b7494'];
+const CRYSTAL_INK = ['#a9d9e8', '#8cc6dc', '#6eacc8', '#5490b0', '#3b7494'];
 const GLINT = '#eaf7ff';
-const WARM = '#f0c477';
+const CARRIED_WARM = '#f0c477';
 
 // shade, face, lid — one row per pillar kind.
 const STONE_SHADES = {
@@ -24,19 +24,22 @@ export function drawCeiling(ctx, world) {
 
   ctx.fillStyle = '#221e1b';
   for (let x = 0; x < world.count; x++) {
-    ctx.fillRect(x * TILE + 4 + (hash3(x, 1, 4) % 3) * 6, TILE + 4, 10, 3);
+    const notchX = x * TILE + 4 + (hash3(x, 1, 4) % 3) * 6;
+    ctx.fillRect(notchX, TILE + 4, 10, 3);
   }
 }
 
 // The face, lid and hard edges shared by every stone block.
 function stoneBody(ctx, sx, sy, shades) {
-  ctx.fillStyle = shades[0];
+  const [shade, face, lid] = shades;
+
+  ctx.fillStyle = shade;
   ctx.fillRect(sx, sy, TILE, TILE);
 
-  ctx.fillStyle = shades[2];
+  ctx.fillStyle = lid;
   ctx.fillRect(sx + 1, sy + 1, TILE - 2, 8);
 
-  ctx.fillStyle = shades[1];
+  ctx.fillStyle = face;
   ctx.fillRect(sx + 1, sy + 9, TILE - 2, TILE - 13);
 
   ctx.fillStyle = 'rgba(12, 8, 6, 0.7)';
@@ -60,32 +63,31 @@ function stoneMarks(ctx, x, y, sx, sy, shades, head) {
 
   ctx.fillStyle = shades[2];
   for (let mark = 0; mark < 2; mark++) {
-    const seed = hash3(x, y, mark);
-    ctx.fillRect(sx + 4 + (seed % 16), sy + 13 + ((seed >>> 6) % 10), 6, 2);
+    const grain = hash3(x, y, mark);
+    ctx.fillRect(sx + 4 + (grain % 16), sy + 13 + ((grain >>> 6) % 10), 6, 2);
   }
 }
 
-// A stone block: bright lid, darker face, hard edges, and either head notches or carved grain.
+// A stone block: a head wears its pillar kind's shades, a body block wears its own kind's.
 function drawStone(ctx, world, x, y, head) {
   const kind = head ? world.footKinds[x] : world.at(x, y);
-  const shades = STONE_SHADES[kind];
   const sx = x * TILE;
   const sy = y * TILE;
 
-  stoneBody(ctx, sx, sy, shades);
-  stoneMarks(ctx, x, y, sx, sy, shades, head);
+  stoneBody(ctx, sx, sy, STONE_SHADES[kind]);
+  stoneMarks(ctx, x, y, sx, sy, STONE_SHADES[kind], head);
 }
 
 // A written glyph: pigmented face, three ink bars, and a bright outline when it is aimed at.
 function drawGlyphTile(ctx, x, y, glyph, aimed) {
-  const palette = GLYPH_PALETTE[glyph % GLYPH_PALETTE.length];
+  const { tint, ink } = GLYPH_PALETTE[glyph % GLYPH_PALETTE.length];
   const sx = x * TILE;
   const sy = y * TILE;
 
-  ctx.fillStyle = palette.tint;
+  ctx.fillStyle = tint;
   ctx.fillRect(sx + 1, sy + 1, TILE - 2, TILE - 2);
 
-  ctx.fillStyle = palette.ink;
+  ctx.fillStyle = ink;
   for (let bar = 0; bar < 3; bar++) ctx.fillRect(sx + 5, sy + 7 + bar * 7, TILE - 10, 3);
 
   ctx.strokeStyle = aimed ? '#fff4d6' : 'rgba(24, 14, 9, 0.5)';
@@ -108,7 +110,7 @@ function drawCrystal(ctx, tick, x, y) {
     for (let col = 0; col < line.length; col++) {
       const pixel = line[col];
       if (pixel === 'b') continue;
-      ctx.fillStyle = pixel === 'e' ? GLINT : SHARD_INK[(row >> 1) % SHARD_INK.length];
+      ctx.fillStyle = pixel === 'e' ? GLINT : CRYSTAL_INK[(row >> 1) % CRYSTAL_INK.length];
       ctx.fillRect(sx + col, sy + row, 1, 1);
     }
   });
@@ -116,7 +118,7 @@ function drawCrystal(ctx, tick, x, y) {
 
 // Every non-blank cell of every standing column, with the dusk's shadows over them.
 export function drawSpireTiles(ctx, game) {
-  const world = game.world;
+  const { world } = game;
 
   for (let x = 0; x < world.count; x++) {
     if (world.chasms[x]) continue;
@@ -137,10 +139,10 @@ export function drawSpireTiles(ctx, game) {
 
     // Every block the dusk took leaves a faint shadow in its place.
     for (let scar = 0; scar < world.biteCount[x]; scar++) {
-      const y = world.groundRow[x] - 1 - scar;
-      if (y <= world.topRow[x]) break;
+      const shadowRow = world.groundRow[x] - 1 - scar;
+      if (shadowRow <= world.topRow[x]) break;
       ctx.fillStyle = 'rgba(28, 20, 16, 0.42)';
-      ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+      ctx.fillRect(x * TILE, shadowRow * TILE, TILE, TILE);
     }
   }
 }
@@ -152,14 +154,16 @@ export function drawWalkerSprite(ctx, walker) {
   const sx = walker.x * TILE;
   const sy = walker.y * TILE;
   const bob = walker.leap ? Math.sin((1 - walker.leap.t / 0.26) * Math.PI) * 10 : 0;
-  const faceLeft = walker.facing <= 0;
+  const lampX = sx + TILE / 2;
+  const lampY = sy + 10 - bob;
 
-  const glow = ctx.createRadialGradient(sx + TILE / 2, sy + 10 - bob, 2, sx + TILE / 2, sy + 10 - bob, 26);
+  const glow = ctx.createRadialGradient(lampX, lampY, 2, lampX, lampY, 26);
   glow.addColorStop(0, 'rgba(255, 226, 150, 0.4)');
   glow.addColorStop(1, 'rgba(255, 226, 150, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(sx - 14, sy - 14, TILE + 28, TILE + 28);
 
+  // Cloak, hood band, sash, eye and strap.
   ctx.fillStyle = '#22301c';
   ctx.fillRect(sx + 4, sy + 7 - bob, TILE - 8, TILE - 9);
 
@@ -170,13 +174,15 @@ export function drawWalkerSprite(ctx, walker) {
   ctx.fillRect(sx + 7, sy + 10 - bob, TILE - 14, 4);
 
   ctx.fillStyle = '#fbf1c8';
-  ctx.fillRect(sx + (faceLeft ? 6 : TILE - 10), sy + 9 - bob, 4, 4);
+  const eyeX = walker.facing <= 0 ? sx + 6 : sx + TILE - 10;
+  ctx.fillRect(eyeX, sy + 9 - bob, 4, 4);
 
   ctx.fillStyle = '#d9b45c';
-  ctx.fillRect(sx + (faceLeft ? 1 : TILE - 3), sy + 14 - bob, 2, 6);
+  const strapX = walker.facing <= 0 ? sx + 1 : sx + TILE - 3;
+  ctx.fillRect(strapX, sy + 14 - bob, 2, 6);
 
   if (walker.carry) {
-    ctx.fillStyle = WARM;
+    ctx.fillStyle = CARRIED_WARM;
     ctx.fillRect(sx + 5, sy - 9 - bob, TILE - 10, 7);
 
     ctx.fillStyle = 'rgba(60, 34, 12, 0.6)';

@@ -67,8 +67,8 @@ function expandStroke(text) {
 
 const CRYSTAL_GRID = CRYSTAL_STROKES.map(expandStroke);
 
-// Build a sheet row by row, asking the caller for each cell's letter.
-function sheet(rowCount, colCount, letterAt) {
+// Grow a sheet row by row, asking the caller for each cell's letter.
+function growSheet(rowCount, colCount, letterAt) {
   return Array.from({ length: rowCount }, (_, y) => {
     let line = '';
     for (let x = 0; x < colCount; x++) line += letterAt(x, y);
@@ -77,11 +77,11 @@ function sheet(rowCount, colCount, letterAt) {
 }
 
 // A heap head: three flat rows, then a mottled crown.
-const headSheet = (noise) => sheet(8, 8, (x, y) => (y < 3 || noise(x, y) >= 0.34 ? 'a' : 'b'));
+const headSheet = (noise) => growSheet(8, 8, (x, y) => (y < 3 || noise(x, y) >= 0.34 ? 'a' : 'b'));
 
 // A pillar body flecked from its own seed.
 const bodySheet = (seed) =>
-  sheet(10, 8, (x, y) => {
+  growSheet(10, 8, (x, y) => {
     const fleck = hash3(x + seed * 8, y + seed) % 100;
     if (fleck < 7) return 'c';
     if (fleck < 22) return 'b';
@@ -89,36 +89,36 @@ const bodySheet = (seed) =>
   });
 
 // The cracked bed: a sparse scatter of dark cells.
-const floorSheet = () => sheet(8, 8, (x, y) => (hash3(x, y, 77) % 9 === 0 ? 'b' : 'a'));
+const floorSheet = () => growSheet(8, 8, (x, y) => (hash3(x, y, 77) % 9 === 0 ? 'b' : 'a'));
 
 // The gate mouth: its open half above, its filled half below.
-const gateSheet = (open) => sheet(8, 8, (x, y) => ((y < 4) === open ? 'a' : 'b'));
+const gateSheet = (open) => growSheet(8, 8, (x, y) => ((y < 4) === open ? 'a' : 'b'));
 
-const CACHE = new Map();
+// Sheets are grown once and handed back on every later ask.
+const SHEETS = new Map();
 
-function remembered(key, build) {
-  const held = CACHE.get(key);
-  if (held !== undefined) return held;
+function remember(key, build) {
+  if (SHEETS.has(key)) return SHEETS.get(key);
 
-  const made = build();
-  CACHE.set(key, made);
-  return made;
+  const sheet = build();
+  SHEETS.set(key, sheet);
+  return sheet;
 }
 
 export function headTiles(seed) {
-  return remembered(`head:${seed}`, () => headSheet((x, y) => hash3(x, y, seed) / 4294967296));
+  return remember(`head:${seed}`, () => headSheet((x, y) => hash3(x, y, seed) / 4294967296));
 }
 
 export function bodyTiles(seed) {
-  return remembered(`body:${seed}`, () => bodySheet(seed));
+  return remember(`body:${seed}`, () => bodySheet(seed));
 }
 
 export function floorTiles() {
-  return remembered('floor', floorSheet);
+  return remember('floor', floorSheet);
 }
 
 export function gateTiles(open) {
-  return remembered(`gate:${open}`, () => gateSheet(open));
+  return remember(`gate:${open}`, () => gateSheet(open));
 }
 
 export const LIGHT_SHEETS = { up: UP_STROKES, down: DOWN_STROKES };

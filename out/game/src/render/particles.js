@@ -6,35 +6,34 @@ const LIMIT = 140;
 const DUST_SECONDS = 0.58;
 const SPARK_SECONDS = 0.46;
 
-// A mote is born in tile coordinates; `row + 0.92` is the ground line of the cell below.
-function makeMote(x, y, vx, vy, life, size, colour, gravity, spark) {
-  return {
-    x,
-    y,
-    vx,
-    vy,
-    life,
-    span: life,
-    size,
-    colour,
-    gravity,
-    spark,
-    drag: 0.92 + Math.random() * 0.04,
-  };
-}
-
 export function createParticles() {
   const motes = [];
 
-  // Keep the list capped by dropping the oldest mote first.
-  function add(mote) {
-    if (motes.length >= LIMIT) motes.shift();
-    motes.push(mote);
+  // A mote lives in tile coordinates; `row + 0.92` sits on the ground line of the cell below it.
+  function newMote(x, y, vx, vy, life, size, colour, gravity, spark) {
+    motes.push({
+      x,
+      y,
+      vx,
+      vy,
+      life,
+      span: life,
+      size,
+      colour,
+      gravity,
+      spark,
+      drag: 0.92 + Math.random() * 0.04,
+    });
+
+    // The list is capped by dropping the oldest mote first.
+    if (motes.length > LIMIT) motes.shift();
   }
 
   // A low puff that spreads both ways and fades before it can climb far.
   function dust(column, row) {
-    for (let index = 0; index < 9; index++) {
+    let index = 0;
+
+    while (index < 9) {
       const side = Math.random() < 0.5 ? -1 : 1;
       const life = DUST_SECONDS * (0.65 + Math.random() * 0.5);
       const x = column + 0.5 + (Math.random() - 0.5) * 0.5;
@@ -44,7 +43,8 @@ export function createParticles() {
       const size = 2 + Math.floor(Math.random() * 3);
       const colour = index % 3 === 0 ? '#e0c9a4' : '#bda27c';
 
-      add(makeMote(x, y, vx, vy, life, size, colour, 3.1, false));
+      newMote(x, y, vx, vy, life, size, colour, 3.1, false);
+      index += 1;
     }
   }
 
@@ -60,24 +60,28 @@ export function createParticles() {
       const vy = Math.sin(angle) * speed - 0.35;
       const size = 2 + Math.floor(Math.random() * 2);
 
-      add(makeMote(x, y, vx, vy, life, size, tint, 4.6, true));
+      newMote(x, y, vx, vy, life, size, tint, 4.6, true);
     }
   }
 
+  // Age every mote; the spent ones leave the list.
   function update(dt) {
-    for (let index = motes.length - 1; index >= 0; index--) {
+    let index = motes.length - 1;
+
+    while (index >= 0) {
       const mote = motes[index];
       mote.life -= dt;
 
       if (mote.life <= 0) {
         motes.splice(index, 1);
-        continue;
+      } else {
+        mote.vx *= mote.drag;
+        mote.vy += mote.gravity * dt;
+        mote.x += mote.vx * dt;
+        mote.y += mote.vy * dt;
       }
 
-      mote.vx *= mote.drag;
-      mote.vy += mote.gravity * dt;
-      mote.x += mote.vx * dt;
-      mote.y += mote.vy * dt;
+      index -= 1;
     }
   }
 
@@ -88,20 +92,21 @@ export function createParticles() {
       const left = Math.round(mote.x * TILE - mote.size / 2);
       const top = Math.round(mote.y * TILE - mote.size / 2);
 
-      if (!mote.spark) {
-        ctx.globalAlpha = alpha * 0.8;
+      if (mote.spark) {
+        // A pigment halo with a hot core inside it.
+        ctx.globalAlpha = alpha * 0.24;
         ctx.fillStyle = mote.colour;
-        ctx.fillRect(left, top, mote.size, mote.size);
+        ctx.fillRect(left - 1, top - 1, mote.size + 2, mote.size + 2);
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = '#fff0c4';
+        ctx.fillRect(left + 1, top + 1, Math.max(1, mote.size - 2), Math.max(1, mote.size - 2));
         continue;
       }
 
-      ctx.globalAlpha = alpha * 0.24;
+      ctx.globalAlpha = alpha * 0.8;
       ctx.fillStyle = mote.colour;
-      ctx.fillRect(left - 1, top - 1, mote.size + 2, mote.size + 2);
-
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = '#fff0c4';
-      ctx.fillRect(left + 1, top + 1, Math.max(1, mote.size - 2), Math.max(1, mote.size - 2));
+      ctx.fillRect(left, top, mote.size, mote.size);
     }
 
     ctx.globalAlpha = 1;

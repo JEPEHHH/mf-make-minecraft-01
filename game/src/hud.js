@@ -14,15 +14,15 @@ const TROUGH = '#2b1f16';
 const DAYLIGHT = '#e0a54f';
 const DUSK = '#c0452f';
 
-// Draw one string in the HUD face.
-function label(ctx, value, x, y, size, colour, weight = '') {
+// Draw one string in the HUD face, left-aligned wherever it stands.
+function write(ctx, value, x, y, size, colour, weight = '') {
   ctx.fillStyle = colour;
   ctx.font = `${weight} ${size}px ${FACE}`.trim();
   ctx.fillText(value, x, y);
 }
 
-// A dark plate, a brass edge, and a small brass tab on the top edge.
-function panel(ctx, x, y, width, height, accent) {
+// A dark plate with a brass edge and a small brass tab on its top edge.
+function plate(ctx, x, y, width, height, accent) {
   ctx.fillStyle = CARD;
   ctx.fillRect(x, y, width, height);
 
@@ -34,17 +34,18 @@ function panel(ctx, x, y, width, height, accent) {
   ctx.fillRect(x + 6, y, 4, 3);
 }
 
-// Oneicles home, one lit square per pillar, and the daylight bar.
-function tally(ctx, run) {
-  panel(ctx, 18, 16, 250, 108, BRASS);
-  label(ctx, 'oneicles home', 30, 38, 13, DIM);
+// The tally panel: oneicles home, a lit square per pillar, and the daylight bar.
+function oneicles(ctx, run) {
+  plate(ctx, 18, 16, 250, 108, BRASS);
+  write(ctx, 'oneicles home', 30, 38, 13, DIM);
 
   const home = run.goals.total - run.goals.remaining;
-  label(ctx, `${home} / ${run.goals.total}`, 30, 68, 28, INK, 'bold');
+  write(ctx, `${home} / ${run.goals.total}`, 30, 68, 28, INK, 'bold');
 
-  for (let column = 0; column < run.goals.total; column++) {
-    ctx.fillStyle = column < home ? HERO_COLOUR : UNLIT;
-    ctx.fillRect(30 + column * 21, 80, 14, 14);
+  // One square per pillar, filled from the left as the oneicles come home.
+  for (let pillar = 0; pillar < run.goals.total; pillar++) {
+    ctx.fillStyle = pillar < home ? HERO_COLOUR : UNLIT;
+    ctx.fillRect(30 + pillar * 21, 80, 14, 14);
   }
 
   const sun = Math.max(0, Math.min(1, run.grind / 31));
@@ -54,33 +55,35 @@ function tally(ctx, run) {
   ctx.fillStyle = sun > 0.4 ? DAYLIGHT : DUSK;
   ctx.fillRect(30, 104, 150 * sun, 9);
 
-  label(ctx, sun > 0.4 ? 'daylight, heads grind at dusk' : 'dusk, two heads fall', 30, 129, 12, DIM);
+  const mood = sun > 0.4 ? 'daylight, heads grind at dusk' : 'dusk, two heads fall';
+  write(ctx, mood, 30, 129, 12, DIM);
 }
 
 // The running score, at the top right.
-function points(ctx, run) {
-  panel(ctx, VIEW_W - 196, 16, 174, 76, HERO_COLOUR);
-  label(ctx, 'score', VIEW_W - 182, 38, 13, DIM);
+function score(ctx, run) {
+  const left = VIEW_W - 196;
+  plate(ctx, left, 16, 174, 76, HERO_COLOUR);
+  write(ctx, 'score', VIEW_W - 182, 38, 13, DIM);
 
   const value = Math.max(0, run.runed * 3 - run.spent + Math.round(run.goals.remaining * 4));
-  label(ctx, String(value), VIEW_W - 182, 72, 30, INK, 'bold');
+  write(ctx, String(value), VIEW_W - 182, 72, 30, INK, 'bold');
 }
 
 // What the walker holds, and what each button does.
-function help(ctx, walker) {
-  panel(ctx, 18, VIEW_H - 76, 340, 56, walker.carry ? HERO_COLOUR : '#a08a6a');
+function controls(ctx, walker) {
+  plate(ctx, 18, VIEW_H - 76, 340, 56, walker.carry ? HERO_COLOUR : '#a08a6a');
 
   const held = walker.carry ? HERO_COLOUR : INK;
   const state = walker.carry
     ? 'a block in hand: dig under it or lay it again'
     : 'left click reads a glyph, SPACE forges a word';
 
-  label(ctx, state, 32, VIEW_H - 47, 15, held);
-  label(ctx, 'A / D step, SPACE leaps a chasm, right click spirals', 32, VIEW_H - 28, 15, DIM);
+  write(ctx, state, 32, VIEW_H - 47, 15, held);
+  write(ctx, 'A / D step, SPACE leaps a chasm, right click spirals', 32, VIEW_H - 28, 15, DIM);
 }
 
 // The latest event, in a strip above the help.
-function eventLine(ctx, run) {
+function latestEvent(ctx, run) {
   if (run.lineT <= 0 || !run.line) return;
 
   ctx.save();
@@ -101,12 +104,12 @@ export function drawHud(ctx, run) {
   ctx.save();
   ctx.textAlign = 'left';
 
-  tally(ctx, run);
-  points(ctx, run);
+  oneicles(ctx, run);
+  score(ctx, run);
   drawRunebook(ctx, run);
-  help(ctx, run.walker);
+  controls(ctx, run.walker);
 
   ctx.restore();
 
-  eventLine(ctx, run);
+  latestEvent(ctx, run);
 }

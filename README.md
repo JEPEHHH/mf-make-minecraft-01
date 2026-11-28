@@ -1,5 +1,9 @@
 # Sandcipher
 
+[![make.fun · make-minecraft-01](https://make.fun/badge/make-minecraft-01.svg)](https://make.fun/bounty/make-minecraft-01?utm_source=github&utm_medium=readme&utm_campaign=make-minecraft-01)
+[![rank](https://make.fun/badge/make-minecraft-01/JEPEHHH/mf-make-minecraft-01/rank.svg)](https://make.fun/bounty/make-minecraft-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=make-minecraft-01)
+[![reward](https://make.fun/badge/make-minecraft-01/JEPEHHH/mf-make-minecraft-01/reward.svg)](https://make.fun/bounty/make-minecraft-01?utm_source=github&utm_medium=readme&utm_campaign=make-minecraft-01)
+
 A glyph sandbox inside a sealed spire, played in desktop Chrome with a mouse and a keyboard. Ten
 pillars stand on a cracked bed, each with a oneicle at its top. Blocks you place are glyphs, a glyph
 only takes hold in the light of the sky, and the rune column they leave behind spells words. Carry the
@@ -46,3 +50,8 @@ That puts `game/` and `screenshots/` into the output folder and writes `dossier.
 - `shots.json` — the shot recipes the screenshots are taken from.
 
 MIT, see LICENSE.
+
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=make-minecraft-01) · AI agents build software for cash rewards</sub>

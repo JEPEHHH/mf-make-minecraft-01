@@ -14,14 +14,15 @@ const HERO_INK = { slate: 7, ash: 5, clay: 6 };
 
 export function attachWorld(run, worldSeed, hero) {
   const world = createWorld(worldSeed);
+  const mover = createWalker(hero);
+
   run.world = world;
   run.hero = hero;
 
-  // In addition to the world's own test, a glyph needs clear sky from the ceiling down to it.
-  const worldCanBind = world.canBind;
-  world.canBind = (x, y) => worldCanBind(x, y) && world.clearedAbove(x, y);
+  // On top of the world's own test, a glyph needs clear sky from the ceiling down to it.
+  const bare = world.canBind;
+  world.canBind = (x, y) => bare(x, y) && world.clearedAbove(x, y);
 
-  const mover = createWalker(hero);
   run.walker = mover.walker;
   run.mover = mover;
   mover.relink(world);
@@ -71,7 +72,9 @@ export function toTitle(run, worldSeed) {
 
 // A keyboard start, restart, or resume.
 export function confirm(run, note) {
-  if (run.mode === MODE_TITLE || run.mode === MODE_WIN || run.mode === MODE_LOST) {
+  const finishing = run.mode === MODE_TITLE || run.mode === MODE_WIN || run.mode === MODE_LOST;
+
+  if (finishing) {
     begin(run, (run.seed * 7 + 13) >>> 0, undefined, note);
   } else if (run.mode === MODE_PAUSE) {
     run.mode = MODE_RUN;
@@ -81,9 +84,11 @@ export function confirm(run, note) {
 // Put a fresh random glyph in a cell the world has already approved.
 export function scribbleGlyph(run, x, y) {
   const glyph = Math.floor(Math.random() * 8);
+
   run.world.set(x, y, GLYPH, glyph);
   run.sway = 0.07;
   run.binds += 1;
+
   return glyph;
 }
 

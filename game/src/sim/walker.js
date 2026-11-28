@@ -1,10 +1,10 @@
-// The walker: a one-cell figure perched on a pillar head. It can step one block up or across, carry a
-// block that lands on its head, fall when the block beneath it goes, hop a chasm, and fall one cell at a
-// time; a fall of nine cells or more ends the run.
+// The walker: one cell tall, perched on a pillar head. It steps one block up or across, carries a block
+// that lands on its head, falls when the block under it goes, hops a chasm, and drops a cell at a time; a
+// fall of nine cells or more ends the run.
 import { BEDROCK, BLANK, CEIL_ROW, FALL_LETHAL, GRAVITY, ROWS, WALK_SPEED } from '../config.js';
 
 export function createWalker(hero) {
-  const body = {
+  const self = {
     x: hero,
     y: 0,
     vy: 0,
@@ -17,9 +17,9 @@ export function createWalker(hero) {
     from: undefined,
   };
 
-  function endRun(reason) {
-    body.dead = true;
-    body.why = reason;
+  function perish(reason) {
+    self.dead = true;
+    self.why = reason;
   }
 
   // The highest blank cell in a column: where a standing walker belongs.
@@ -30,137 +30,152 @@ export function createWalker(hero) {
     return ROWS - 1;
   }
 
+  // One deliberate sideways move: a single block up, or a level head across.
+  function step(world, dir) {
+    if (self.dead || self.leap) return { moved: false };
+
+    self.facing = dir;
+    if (self.carry) return { moved: false, carried: true };
+
+    const next = self.x + dir;
+    if (!world.inBounds(next, 0) || world.chasms[next]) return { moved: false, chasm: true };
+
+    const landing = world.at(next, self.y) === BLANK ? self.y : self.y - 1;
+    const wall =
+      landing <= CEIL_ROW ||
+      world.at(next, landing) !== BLANK ||
+      world.at(next, landing + 1) === BLANK;
+    if (wall) return { moved: false, wall: true };
+
+    self.x = next;
+    self.y = landing;
+    self.vy = 0;
+    self.ground = true;
+    // Remember both columns, so the gate can tell whose oneicle is arriving.
+    self.from = self.was;
+    self.was = next;
+
+    return { moved: true };
+  }
+
+  // Begin a hop over a scarred column.
+  function leap(world, dir) {
+    const next = self.x + dir;
+    if (self.leap || self.dead || !world.chasms[next]) return false;
+
+    self.leap = { from: self.x, to: next, t: 0 };
+    return true;
+  }
+
+  function leapStep(world, dt) {
+    if (!self.leap) return null;
+
+    self.leap.t += dt;
+    if (self.leap.t < 0.26) return null;
+
+    const destination = self.leap.to;
+    self.leap = null;
+    self.x = destination;
+    self.y = topOf(world, destination);
+    self.vy = 0;
+    self.ground = true;
+
+    return destination;
+  }
+
+  // Gravity in whole cells, at most four cells a tick.
+  function fall(world, dt) {
+    if (self.dead || self.leap) return;
+
+    self.vy = Math.min(self.vy + GRAVITY * dt, 14);
+
+    let cells = 0;
+    while (self.vy >= 1 && cells < 4) {
+      cells += 1;
+      self.vy -= 1;
+
+      const below = self.y + 1 < ROWS ? world.at(self.x, self.y + 1) : BEDROCK;
+      if (below !== BLANK) {
+        if (self.vy >= FALL_LETHAL) perish('fell down the shaft');
+        self.ground = true;
+        self.vy = 0;
+        continue;
+      }
+
+      self.y += 1;
+      self.ground = false;
+
+      if (self.y >= ROWS - 1) {
+        perish('dropped off the cracked floor');
+        return;
+      }
+    }
+  }
+
   return {
-    walker: body,
+    walker: self,
     topOf,
 
     // Stand on the hero's head, hands empty.
     relink(world) {
-      body.x = hero;
-      body.y = topOf(world, hero);
-      body.vy = 0;
-      body.carry = false;
-      body.leap = null;
-      body.dead = false;
-      body.why = '';
-      body.ground = true;
+      self.x = hero;
+      self.y = topOf(world, hero);
+      self.vy = 0;
+      self.carry = false;
+      self.leap = null;
+      self.dead = false;
+      self.why = '';
+      self.ground = true;
     },
 
     // Let go of whatever is held, without moving.
     clearHold() {
-      body.carry = false;
+      self.carry = false;
     },
 
     // A block has settled on the walker's head.
     land(kind) {
-      body.carry = true;
+      self.carry = true;
       return kind;
     },
 
-    // The ground vanished under the walker.
+    // The ground vanished from under the walker.
     release() {
-      body.ground = false;
-      body.carry = false;
+      self.ground = false;
+      self.carry = false;
     },
 
-    // One deliberate sideways move: one block up or a level head across.
-    step(world, dir) {
-      if (body.dead || body.leap) return { moved: false };
-      body.facing = dir;
-      if (body.carry) return { moved: false, carried: true };
-
-      const next = body.x + dir;
-      if (!world.inBounds(next, 0) || world.chasms[next]) return { moved: false, chasm: true };
-
-      const landing = world.at(next, body.y) === BLANK ? body.y : body.y - 1;
-      if (landing <= CEIL_ROW || world.at(next, landing) !== BLANK || world.at(next, landing + 1) === BLANK) {
-        return { moved: false, wall: true };
-      }
-
-      body.x = next;
-      body.y = landing;
-      body.vy = 0;
-      body.ground = true;
-      // Remember both columns, so the gate can tell whose oneicle is arriving.
-      body.from = body.was;
-      body.was = next;
-      return { moved: true };
-    },
-
-    // Begin a hop over a scarred column.
-    leap(world, dir) {
-      const next = body.x + dir;
-      if (body.leap || body.dead || !world.chasms[next]) return false;
-      body.leap = { from: body.x, to: next, t: 0 };
-      return true;
-    },
-
-    leapStep(world, dt) {
-      if (!body.leap) return null;
-      body.leap.t += dt;
-      if (body.leap.t < 0.26) return null;
-
-      const destination = body.leap.to;
-      body.leap = null;
-      body.x = destination;
-      body.y = topOf(world, destination);
-      body.vy = 0;
-      body.ground = true;
-      return destination;
-    },
-
-    // Gravity in whole cells, at most four cells per tick.
-    fall(world, dt) {
-      if (body.dead || body.leap) return;
-      body.vy = Math.min(body.vy + GRAVITY * dt, 14);
-
-      let cells = 0;
-      while (body.vy >= 1 && cells < 4) {
-        cells += 1;
-        body.vy -= 1;
-
-        const below = body.y + 1 < ROWS ? world.at(body.x, body.y + 1) : BEDROCK;
-        if (below !== BLANK) {
-          if (body.vy >= FALL_LETHAL) endRun('fell down the shaft');
-          body.ground = true;
-          body.vy = 0;
-          continue;
-        }
-
-        body.y += 1;
-        body.ground = false;
-        if (body.y >= ROWS - 1) {
-          endRun('dropped off the cracked floor');
-          return;
-        }
-      }
-    },
+    step,
+    leap,
+    leapStep,
+    fall,
 
     kill(reason) {
-      endRun(reason);
+      perish(reason);
     },
 
     speed: WALK_SPEED,
-    alive: () => !body.dead,
-    standing: () => body.ground,
-    held: () => body.carry,
-    getX: () => body.x,
-    getY: () => body.y,
-    getCarry: () => body.carry,
-    getFrom: () => body.from,
+    alive: () => !self.dead,
+    standing: () => self.ground,
+    held: () => self.carry,
+    getX: () => self.x,
+    getY: () => self.y,
+    getCarry: () => self.carry,
+    getFrom: () => self.from,
+
     hold() {
-      body.carry = true;
+      self.carry = true;
     },
 
-    // Put the walker on a column head without a step; spells use this to teleport it.
+    // Put the walker on a column head without stepping there; spells teleport it this way.
     snap(world, x) {
-      body.x = Math.max(0, Math.min(world.count - 1, x));
-      body.y = topOf(world, body.x);
-      body.vy = 0;
-      body.leap = null;
-      body.ground = true;
+      self.x = Math.max(0, Math.min(world.count - 1, x));
+      self.y = topOf(world, self.x);
+      self.vy = 0;
+      self.leap = null;
+      self.ground = true;
     },
 
-    isDead: () => body.dead,
+    isDead: () => self.dead,
   };
 }

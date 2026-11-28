@@ -9,30 +9,34 @@ export function createLightMap(cols, rows) {
   const sheet = document.createElement('canvas');
   sheet.width = cols;
   sheet.height = rows;
+
   const pen = sheet.getContext('2d');
 
-  // How many unlit cells sit above this one before the nearest lit cell, capped for the ladder.
-  function depth(lit, x, y) {
-    let buried = 0;
+  // The number of unlit cells between this cell and the nearest lit cell above it.
+  function buriedDepth(lit, x, y) {
     let row = y - 1;
+    let buried = 0;
+
     while (row >= 0) {
       if (lit[x] && lit[x][row]) break;
       buried += 1;
       row -= 1;
     }
+
     return buried;
   }
 
-  // Zero in open sky, otherwise the depth to the nearest lit cell above, on a nine-cell ladder.
-  function shadeOf(lit, x, y) {
+  // Zero in open sky, otherwise the depth over a nine-cell ladder.
+  function shadeAt(lit, x, y) {
     if (lit[x] && lit[x][y]) return 0;
-    return Math.min(LIGHT_CAP, 1 + Math.floor(depth(lit, x, y) / 9));
+    return Math.min(LIGHT_CAP, 1 + Math.floor(buriedDepth(lit, x, y) / 9));
   }
 
-  // One pixel of the sheet, painted in the two passes that keep a buried wall from reading flat.
+  // Bake one shade level into one sheet pixel.
   function shadePixel(x, y, shade) {
     pen.fillStyle = `rgba(255, 244, 214, ${0.2 * (1 - shade / LIGHT_CAP)})`;
     pen.fillRect(x, y, 1, 1);
+
     pen.fillStyle = `rgba(9, 5, 3, ${(shade / LIGHT_CAP) * DARKEST})`;
     pen.fillRect(x, y, 1, 1);
   }
@@ -41,15 +45,15 @@ export function createLightMap(cols, rows) {
     const lit = world.litMap() ?? [];
     pen.clearRect(0, 0, cols, rows);
 
-    // The body of the spire: unlit cells darken the deeper they sit.
+    // Pass one: the dark body of the spire.
     for (let x = 0; x < cols; x++) {
       for (let y = 0; y < rows; y++) {
-        const shade = shadeOf(lit, x, y);
+        const shade = shadeAt(lit, x, y);
         if (shade > 0) shadePixel(x, y, shade);
       }
     }
 
-    // Every oneicle brightens its own cell a little.
+    // Pass two: every oneicle lights its own cell a little.
     for (let x = 0; x < cols; x++) {
       for (let y = 0; y < rows; y++) {
         if (world.at(x, y) !== SHARD) continue;
@@ -58,20 +62,21 @@ export function createLightMap(cols, rows) {
       }
     }
 
-    // The walker's lamp reaches two cells out.
-    if (walker && !walker.dead) {
-      for (let dx = -2; dx <= 2; dx++) {
-        for (let dy = -1; dy <= 2; dy++) {
-          const x = walker.x + dx;
-          const y = walker.y + dy;
-          if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+    // Pass three: the walker's lamp, two cells out.
+    if (!walker || walker.dead) return;
 
-          const away = Math.abs(dx) + Math.abs(dy);
-          if (away > LIGHT_LAMP - 4) continue;
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dy = -1; dy <= 2; dy++) {
+        const x = walker.x + dx;
+        const y = walker.y + dy;
+        const outside = x < 0 || y < 0 || x >= cols || y >= rows;
+        if (outside) continue;
 
-          pen.fillStyle = `rgba(9, 5, 3, ${away === 0 ? 0.1 : 0.2})`;
-          pen.fillRect(x, y, 1, 1);
-        }
+        const away = Math.abs(dx) + Math.abs(dy);
+        if (away > LIGHT_LAMP - 4) continue;
+
+        pen.fillStyle = `rgba(9, 5, 3, ${away === 0 ? 0.1 : 0.2})`;
+        pen.fillRect(x, y, 1, 1);
       }
     }
   }

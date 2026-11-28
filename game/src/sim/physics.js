@@ -1,5 +1,5 @@
 // What the run does to the spire: reading, digging, spiralling, settling, the dusk clock, walking,
-// jumping, and the fixed step that ties them all together. Every function takes the live run.
+// jumping, and the fixed step that ties them together. Every function takes the live run.
 import {
   BLANK, CARRIED_TIME, CEIL_ROW, CHASM_HP, COLS, DAY_SECONDS, DUSK_SECONDS, GLYPH, ROWS, SHARD,
   SLY_EVERY,
@@ -10,7 +10,7 @@ import { closeRun } from './scoring.js';
 import { bindGlyph } from './spawn.js';
 import { MODE_PAUSE, MODE_RUN } from './modes.js';
 
-// The first solid cell of a column: the block a spiral would take if it were free.
+// The first solid cell of a column: what a free spiral would take.
 export function headOf(run, column) {
   for (let y = CEIL_ROW + 1; y < ROWS; y++) {
     if (run.world.at(column, y) !== BLANK) return y;
@@ -18,16 +18,18 @@ export function headOf(run, column) {
   return ROWS - 2;
 }
 
-// Left button: read a glyph, take a oneicle, place a glyph, or break the clicked block.
+// Left click: read a glyph, take a oneicle, place a glyph, or mine the block clicked.
 export function attack(run, cell, note) {
   if (run.mode !== MODE_RUN || run.walker.dead) return;
   run.swing = 0;
 
   const { x, y } = cell;
-  if (!run.world.inBounds(x, y) || y <= CEIL_ROW) return;
+  if (!run.world.inBounds(x, y)) return;
+  if (y <= CEIL_ROW) return;
 
   const kind = run.world.at(x, y);
 
+  // Reading a glyph puts it in the book and leaves the cell empty.
   if (kind === GLYPH) {
     run.spells.write(run.world.glyphAt(x, y));
     run.world.set(x, y, BLANK);
@@ -36,11 +38,13 @@ export function attack(run, cell, note) {
     return;
   }
 
+  // A oneicle comes straight into the hand.
   if (kind === SHARD) {
     run.world.set(x, y, BLANK);
     run.carryClock = CARRIED_TIME;
     note('the oneicle is in hand: carry it home through the gate');
     sound.shard();
+
     // Pulling a oneicle out from under the walker leaves a hole to fall through.
     if (run.walker.x === x && run.walker.y + 1 === y) {
       run.walker.y += 1;
@@ -49,9 +53,10 @@ export function attack(run, cell, note) {
     return;
   }
 
+  // Empty air takes a new glyph if the cell is lit; otherwise the light refuses it.
   if (kind === BLANK) {
-    const canPlace = x === run.hero || run.world.canBind(x, y);
-    if (!canPlace) {
+    const allowed = x === run.hero || run.world.canBind(x, y);
+    if (!allowed) {
       note('a glyph only holds in the light of the sky');
       sound.refuse();
       return;
@@ -61,7 +66,7 @@ export function attack(run, cell, note) {
     return;
   }
 
-  // A solid block with room above it takes the glyph on top; otherwise the block itself is mined.
+  // Solid with room above: the glyph joins the top. Otherwise the block itself is mined.
   if (run.world.at(x, y - 1) === BLANK) {
     bindGlyph(run, x, y - 1);
     sound.bind();
@@ -73,7 +78,7 @@ export function attack(run, cell, note) {
 
 // Remove a block. Whatever sat on it comes down too, and the walker is never crushed by its own dig.
 export function breakBlock(run, x, y) {
-  const underFeet = run.walker.x === x && run.walker.y - 1 === y;
+  const beneathFeet = run.walker.x === x && run.walker.y - 1 === y;
   run.world.set(x, y, BLANK);
 
   const above = run.world.at(x, y - 1);
@@ -81,13 +86,13 @@ export function breakBlock(run, x, y) {
   else if (above === SHARD) run.world.set(x, y - 1, BLANK);
 
   if (run.walker.x === x && run.walker.y + 1 === y) run.mover.release();
-  else if (underFeet) run.walker.carry = false;
+  else if (beneathFeet) run.walker.carry = false;
 
   sound.bite();
 }
 
-// Right button: spiral one block off a pillar's head. A oneicle there comes with it; a glyph stops the
-// spiral until it has been read.
+// Right click: spiral one block off a pillar's head. A oneicle goes with it; a glyph blocks the spiral
+// until it has been read.
 export function spiral(run, cell, note) {
   if (run.mode !== MODE_RUN || run.walker.dead) return;
   run.swing = 0;
@@ -110,10 +115,12 @@ export function spiral(run, cell, note) {
   if (kind === SHARD) {
     run.world.set(cell.x, head, BLANK);
     run.carryClock = CARRIED_TIME;
+
     if (cell.x === run.walker.x && head === run.walker.y + 1) {
       run.walker.y += 1;
       run.walker.ground = false;
     }
+
     sound.shard();
     note(`spiral: pillar ${cell.x + 1} turns and its oneicle is in hand`);
     return;
@@ -126,6 +133,7 @@ export function spiral(run, cell, note) {
 // Coming to rest solidifies whatever is under the walker.
 export function settle(run) {
   if (run.mode !== MODE_RUN || run.walker.dead) return;
+
   const w = run.walker;
   if (!w.ground || w.leap) return;
 
@@ -149,6 +157,7 @@ export function dayClock(run, dt, note) {
     run.rune = (run.rune + 1) % COLS;
     const column = (run.rune * SLY_EVERY + 1) % COLS;
     const result = run.world.bite(column);
+
     if (result === 'scared') note(`pillar ${column + 1} is scarred through`);
     else if (result === 'ground') note(`dusk: the top of pillar ${column + 1} falls`);
   }
@@ -200,6 +209,7 @@ export function advance(run, dt, note) {
   run.tick += 1;
   if (run.mode !== MODE_RUN) return;
 
+  // A dead walker only runs out the hurt wash before the lost card takes over.
   if (run.walker.dead) {
     run.hurt = Math.min(1, run.hurt + dt / 0.45);
     if (run.hurt >= 1) closeRun(run, 'lost', note);
@@ -234,6 +244,7 @@ export function advance(run, dt, note) {
   if (dropped) {
     run.walker.hp = (run.walker.hp ?? CHASM_HP) - 1;
     chasmHit(run, note);
+
     if (run.walker.hp <= 0) run.mover.kill('the mark ran out under the fall');
     return;
   }

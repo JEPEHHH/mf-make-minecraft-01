@@ -12,85 +12,96 @@ import { advance, attack, breakBlock, headOf, jump, settle, spiral, walk } from 
 import { giveAtGate } from './gate.js';
 import { readBest } from './scoring.js';
 
+// Breach: break the head of the column nearest the walker's facing.
+function breach(run) {
+  const w = run.walker;
+
+  for (const column of [w.x + w.facing, w.x - w.facing]) {
+    if (!run.world.inBounds(column, 0)) continue;
+
+    const head = headOf(run, column);
+    const emptyHead = run.world.at(column, head) === BLANK && run.world.at(column, head + 1) === BLANK;
+    if (emptyHead) continue;
+
+    breakBlock(run, column, head);
+    break;
+  }
+}
+
+// Mend: lift glyphs and oneicles out of the hero's pile, top first, leaving the gate cell clear.
+function mend(run, note) {
+  const w = run.walker;
+  const door = run.goals.door();
+
+  for (let y = ROWS - 2; y > door; y--) {
+    const kind = run.world.at(run.hero, y);
+    if (kind !== GLYPH && kind !== SHARD) continue;
+
+    run.world.set(run.hero, y, BLANK);
+    run.world.set(run.hero, door, kind === SHARD ? SHARD : run.world.footKinds[run.hero]);
+  }
+
+  w.y = Math.min(w.y, door);
+  note('the gate pillar is lifted back out of its pile');
+}
+
+function lift(run) {
+  const w = run.walker;
+  w.y = Math.max(CEIL_ROW + 1, w.y - 3);
+  w.vy = 0;
+}
+
+function pierce(run) {
+  const w = run.walker;
+
+  for (let y = w.y + 2; y < Math.min(ROWS, w.y + 5); y++) {
+    if (run.world.at(w.x, y) === SHARD) {
+      run.world.set(w.x, y, BLANK);
+      run.carryClock = CARRIED_TIME;
+      w.carry = true;
+    } else if (run.world.canCut(w.x, y)) {
+      run.world.set(w.x, y, BLANK);
+    }
+  }
+}
+
+function plank(run) {
+  const w = run.walker;
+  run.world.set(w.x, w.y + 1, run.world.footKinds[w.x]);
+  w.carry = true;
+  w.ground = true;
+  run.carryClock = CARRIED_TIME;
+}
+
+function purge(run) {
+  run.mover.snap(run.world, run.hero);
+}
+
+function blaze(run, note) {
+  run.world.scar(run.walker.x);
+  giveAtGate(run, note);
+}
+
+function quench(run, note) {
+  const w = run.walker;
+
+  if (!run.world.chasms[w.x]) {
+    note('no chasm under you');
+    return;
+  }
+
+  run.world.chasms[w.x] = false;
+  run.world.ground[w.x] = true;
+  run.world.biteCount[w.x] = 0;
+
+  const bed = headOf(run, w.x);
+  run.world.set(w.x, bed, run.world.footKinds[w.x]);
+  w.y = Math.max(CEIL_ROW + 1, bed - 1);
+  w.ground = true;
+}
+
 // One effect per word. Each reads the live walker and world, like the rest of the run.
-const WORD_EFFECTS = {
-  breach(run) {
-    const w = run.walker;
-    // The side the walker faces comes first, then the other one.
-    for (const column of [w.x + w.facing, w.x - w.facing]) {
-      if (!run.world.inBounds(column, 0)) continue;
-      const head = headOf(run, column);
-      if (run.world.at(column, head) === BLANK && run.world.at(column, head + 1) === BLANK) continue;
-      breakBlock(run, column, head);
-      break;
-    }
-  },
-
-  mend(run, note) {
-    const w = run.walker;
-    // Lift glyphs and oneicles out of the hero's pile, top first, leaving the gate cell clear.
-    const door = run.goals.door();
-    for (let y = ROWS - 2; y > door; y--) {
-      const kind = run.world.at(run.hero, y);
-      if (kind !== GLYPH && kind !== SHARD) continue;
-      run.world.set(run.hero, y, BLANK);
-      run.world.set(run.hero, door, kind === SHARD ? SHARD : run.world.footKinds[run.hero]);
-    }
-    w.y = Math.min(w.y, door);
-    note('the gate pillar is lifted back out of its pile');
-  },
-
-  lift(run) {
-    const w = run.walker;
-    w.y = Math.max(CEIL_ROW + 1, w.y - 3);
-    w.vy = 0;
-  },
-
-  pierce(run) {
-    const w = run.walker;
-    for (let y = w.y + 2; y < Math.min(ROWS, w.y + 5); y++) {
-      if (run.world.at(w.x, y) === SHARD) {
-        run.world.set(w.x, y, BLANK);
-        run.carryClock = CARRIED_TIME;
-        w.carry = true;
-      } else if (run.world.canCut(w.x, y)) {
-        run.world.set(w.x, y, BLANK);
-      }
-    }
-  },
-
-  plank(run) {
-    const w = run.walker;
-    run.world.set(w.x, w.y + 1, run.world.footKinds[w.x]);
-    w.carry = true;
-    w.ground = true;
-    run.carryClock = CARRIED_TIME;
-  },
-
-  purge(run) {
-    run.mover.snap(run.world, run.hero);
-  },
-
-  blaze(run, note) {
-    run.world.scar(run.walker.x);
-    giveAtGate(run, note);
-  },
-
-  quench(run, note) {
-    const w = run.walker;
-    if (!run.world.chasms[w.x]) {
-      note('no chasm under you');
-      return;
-    }
-    run.world.chasms[w.x] = false;
-    run.world.ground[w.x] = true;
-    run.world.biteCount[w.x] = 0;
-    const bed = headOf(run, w.x);
-    run.world.set(w.x, bed, run.world.footKinds[w.x]);
-    w.y = Math.max(CEIL_ROW + 1, bed - 1);
-    w.ground = true;
-  },
-};
+const WORD_ACTIONS = { breach, mend, lift, pierce, plank, purge, blaze, quench };
 
 export function createRun(seed) {
   const run = {
@@ -141,6 +152,7 @@ export function createRun(seed) {
   run.attack = (cell) => {
     const pigment = cell ? run.world.glyphAt(cell.x, cell.y) : 0;
     const before = run.runed;
+
     attack(run, cell, note);
     if (cell && run.runed > before) run.fx.spark(cell.x, cell.y, GLYPH_PALETTE[pigment]?.tint);
   };
@@ -153,10 +165,12 @@ export function createRun(seed) {
   run.step = (dt) => {
     const walker = run.walker;
     const airborne = Boolean(walker) && (!walker.ground || walker.leap);
+
     advance(run, dt, note);
-    if (airborne && walker.ground && !walker.leap && !walker.dead) {
-      run.fx.dust(walker.x, walker.y);
-    }
+
+    const landed = airborne && walker.ground && !walker.leap && !walker.dead;
+    if (landed) run.fx.dust(walker.x, walker.y);
+
     run.fx.update(dt);
   };
 
@@ -169,6 +183,7 @@ export function createRun(seed) {
 
     run.spells.prune();
     const runes = run.spells.list();
+
     if (runes.length < GLYPHS_PER_TURN) {
       note(`a word is four glyphs, you have ${runes.length}`);
       sound.fizzle();
@@ -187,7 +202,7 @@ export function createRun(seed) {
     run.spent += spell.cost + GLYPHS_PER_TURN;
     run.lastWord = spell;
     sound.spell();
-    WORD_EFFECTS[spell.id]?.(run, note);
+    WORD_ACTIONS[spell.id]?.(run, note);
     note(`${spell.label}: ${spell.blurb}`);
   };
 
@@ -198,6 +213,7 @@ export function createRun(seed) {
       return;
     }
     if (run.mode !== MODE_RUN || run.walker.dead) return;
+
     if (act.click === 1) run.attack(act.cell);
     if (act.click === 2) run.spiral(act.cell);
   };

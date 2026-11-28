@@ -59,9 +59,8 @@ const CRYSTAL_STROKES = [
 // Expand one run-length stroke into its row of letters.
 function expandStroke(text) {
   let row = '';
-  for (const token of text.split(' ')) {
-    const letter = token[0];
-    for (let repeat = Number(token.slice(1)); repeat > 0; repeat--) row += letter;
+  for (const [, letter, digits] of text.matchAll(/([a-z])(\d+)/g)) {
+    row += letter.repeat(Number(digits));
   }
   return row;
 }
@@ -70,44 +69,40 @@ const CRYSTAL_GRID = CRYSTAL_STROKES.map(expandStroke);
 
 // Build a sheet row by row, asking the caller for each cell's letter.
 function sheet(rowCount, colCount, letterAt) {
-  const rows = [];
-  for (let y = 0; y < rowCount; y++) {
+  return Array.from({ length: rowCount }, (_, y) => {
     let line = '';
     for (let x = 0; x < colCount; x++) line += letterAt(x, y);
-    rows.push(line);
-  }
-  return rows;
-}
-
-// A heap head: a flat top three rows, then a mottled crown.
-function headSheet(noise) {
-  return sheet(8, 8, (x, y) => (y < 3 || noise(x, y) >= 0.34 ? 'a' : 'b'));
-}
-
-// A pillar body flecked from its own seed.
-function bodySheet(seed) {
-  return sheet(10, 8, (x, y) => {
-    const fleck = hash3(x + seed * 8, y + seed) % 100;
-    if (fleck < 7) return 'c';
-    return fleck < 22 ? 'b' : 'a';
+    return line;
   });
 }
 
-// The cracked bed: a sparse scatter of dark cells.
-function floorSheet() {
-  return sheet(8, 8, (x, y) => (hash3(x, y, 77) % 9 === 0 ? 'b' : 'a'));
-}
+// A heap head: three flat rows, then a mottled crown.
+const headSheet = (noise) => sheet(8, 8, (x, y) => (y < 3 || noise(x, y) >= 0.34 ? 'a' : 'b'));
 
-// The gate mouth: the open half above, or the filled half below.
-function gateSheet(open) {
-  return sheet(8, 8, (x, y) => ((y < 4) === open ? 'a' : 'b'));
-}
+// A pillar body flecked from its own seed.
+const bodySheet = (seed) =>
+  sheet(10, 8, (x, y) => {
+    const fleck = hash3(x + seed * 8, y + seed) % 100;
+    if (fleck < 7) return 'c';
+    if (fleck < 22) return 'b';
+    return 'a';
+  });
+
+// The cracked bed: a sparse scatter of dark cells.
+const floorSheet = () => sheet(8, 8, (x, y) => (hash3(x, y, 77) % 9 === 0 ? 'b' : 'a'));
+
+// The gate mouth: its open half above, its filled half below.
+const gateSheet = (open) => sheet(8, 8, (x, y) => ((y < 4) === open ? 'a' : 'b'));
 
 const CACHE = new Map();
 
 function remembered(key, build) {
-  if (!CACHE.has(key)) CACHE.set(key, build());
-  return CACHE.get(key);
+  const held = CACHE.get(key);
+  if (held !== undefined) return held;
+
+  const made = build();
+  CACHE.set(key, made);
+  return made;
 }
 
 export function headTiles(seed) {

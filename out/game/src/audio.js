@@ -4,10 +4,9 @@ let ctx = null;
 let silent = false;
 
 export function openAudio() {
-  if (ctx === null) {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (Audio) ctx = new Audio();
-  }
+  const Audio = window.AudioContext || window.webkitAudioContext;
+
+  if (ctx === null && Audio) ctx = new Audio();
   if (ctx && ctx.state === 'suspended') ctx.resume();
 }
 
@@ -15,11 +14,14 @@ export function quietAudio(on) {
   silent = on;
 }
 
-const audible = () => ctx !== null && silent === false;
+function audible() {
+  return ctx !== null && silent === false;
+}
 
 // One fading oscillator, optionally sliding away from its starting pitch.
 function tone(freq, length, shape = 'sine', level = 0.06, glide = 0) {
   if (!audible()) return;
+
   const at = ctx.currentTime;
   const osc = ctx.createOscillator();
   const amp = ctx.createGain();
@@ -27,10 +29,12 @@ function tone(freq, length, shape = 'sine', level = 0.06, glide = 0) {
   osc.type = shape;
   osc.frequency.setValueAtTime(freq, at);
   osc.frequency.linearRampToValueAtTime(Math.max(40, freq + glide), at + length);
+
   amp.gain.setValueAtTime(level, at);
   amp.gain.exponentialRampToValueAtTime(0.0001, at + length);
 
-  osc.connect(amp).connect(ctx.destination);
+  osc.connect(amp);
+  amp.connect(ctx.destination);
   osc.start(at);
   osc.stop(at + length + 0.02);
 }
@@ -38,22 +42,29 @@ function tone(freq, length, shape = 'sine', level = 0.06, glide = 0) {
 // A one-shot noise buffer that fades over its own length.
 function burst(length, level = 0.05) {
   if (!audible()) return;
+
   const size = Math.floor(ctx.sampleRate * length);
   const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
   const data = buffer.getChannelData(0);
-  for (let i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / size);
+
+  for (let i = 0; i < size; i++) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / size);
+  }
 
   const src = ctx.createBufferSource();
   const amp = ctx.createGain();
   amp.gain.value = level;
   src.buffer = buffer;
-  src.connect(amp).connect(ctx.destination);
+  src.connect(amp);
+  amp.connect(ctx.destination);
   src.start();
 }
 
-// A small melody: each note starts a gap after the one before it.
+// A small melody: each note begins a gap after the one before it.
 function chime(notes, length, shape, level, gap) {
-  notes.forEach((freq, index) => setTimeout(() => tone(freq, length, shape, level), index * gap));
+  notes.forEach((freq, index) => {
+    setTimeout(() => tone(freq, length, shape, level), index * gap);
+  });
 }
 
 export const sound = {

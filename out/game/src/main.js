@@ -9,7 +9,7 @@ import { drawHud } from './hud.js';
 import { drawCard, stageShot, titleShot } from './sim/cards.js';
 import { openAudio, quietAudio } from './audio.js';
 
-// No single frame is allowed to simulate more than a quarter second of catch-up.
+// No frame may simulate more than a quarter second of catch-up.
 const MAX_FRAME = 0.25;
 
 const canvas = document.getElementById('view');
@@ -20,6 +20,7 @@ const seedArg = Number.parseInt(params.get('seed') ?? '', 10);
 const seed = Number.isInteger(seedArg) ? seedArg >>> 0 : Math.floor(Math.random() * 4294967296);
 
 const run = createRun(seed);
+
 // Debug handles, shared with the screenshot runner.
 window.__r = run;
 window.__ready = false;
@@ -36,45 +37,46 @@ function stagePoint(event) {
   return { x, y, cell: run.cam.toCell(x, y) };
 }
 
-// One key, one action. Space leaps on the field and confirms on a card.
-function keyAction(code) {
-  switch (code) {
-    case 'KeyA':
-    case 'ArrowLeft':
-      run.walk(-1);
-      return;
-    case 'KeyD':
-    case 'ArrowRight':
-      run.walk(1);
-      return;
-    case 'Space':
-      if (run.mode === MODE_RUN) run.jump();
-      else run.confirm();
-      return;
-    case 'KeyP':
-      run.input({ pause: true });
-      return;
-    default:
-      return;
+// One key press, one action. Space leaps on the field and confirms on a card.
+function actOn(code) {
+  if (code === 'KeyA' || code === 'ArrowLeft') {
+    run.walk(-1);
+    return;
   }
+
+  if (code === 'KeyD' || code === 'ArrowRight') {
+    run.walk(1);
+    return;
+  }
+
+  if (code === 'Space') {
+    if (run.mode === MODE_RUN) run.jump();
+    else run.confirm();
+    return;
+  }
+
+  if (code === 'KeyP') run.input({ pause: true });
 }
 
 function bindInput() {
   window.addEventListener('keydown', (event) => {
-    if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
+    const blocked = event.code === 'Space' || event.code.startsWith('Arrow');
+    if (blocked) event.preventDefault();
+
     heldKeys.add(event.code);
     openAudio();
 
-    if (event.repeat) return;
-    keyAction(event.code);
+    if (!event.repeat) actOn(event.code);
   });
 
   window.addEventListener('keyup', (event) => heldKeys.delete(event.code));
 
   window.addEventListener('pointerdown', (event) => {
     openAudio();
+
     const at = stagePoint(event);
     run.setAim(at.cell);
+
     // The button becomes an action number: 1 to read or build, 2 to spiral.
     if (event.button === 0 || event.button === 2) {
       pendingClick.button = event.button === 0 ? 1 : 2;
@@ -95,14 +97,17 @@ function takeClick() {
 
 function paintFrame() {
   paint.drawFrame(run);
+
   if (run.mode === MODE_RUN) drawHud(paint.ctx, run);
   else drawCard(paint.ctx, run);
+
   window.__ready = !shot;
 }
 
 // Stage a take from shots.json: the run performs the recipe and the stage paints its real frame.
 function playShot(name) {
   quietAudio(true);
+
   if (name === 'title') titleShot(run, TAKES.title.seed);
   else stageShot(run, TAKES[name] ?? TAKES.play);
 
@@ -110,23 +115,28 @@ function playShot(name) {
   run.setAim({ x: run.hero, y: Math.max(3, head - 2) });
 
   let painted = 0;
+
   function paintTwo() {
     paintFrame();
     painted += 1;
+
     if (painted < 2) requestAnimationFrame(paintTwo);
     else window.__shotReady = true;
   }
+
   requestAnimationFrame(paintTwo);
 }
 
 // The live loop: catch up in whole fixed steps, never more than a quarter second at a time.
 function startLoop() {
   run.readBest();
+
   let previous = performance.now();
   let accumulator = 0;
 
   function frame(now) {
     requestAnimationFrame(frame);
+
     accumulator += Math.min((now - previous) / 1000, MAX_FRAME);
     previous = now;
 
@@ -135,8 +145,10 @@ function startLoop() {
       run.step(STEP);
       accumulator -= STEP;
     }
+
     // A block held while standing still does not run out of time.
     if (run.walker.carry && run.walker.ground) run.carryClock = Math.max(run.carryClock, 0.1);
+
     paintFrame();
   }
 

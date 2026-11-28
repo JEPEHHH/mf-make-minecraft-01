@@ -1,7 +1,15 @@
-// The five screens a run can be in. They live apart from the run so cards and boot code can ask what
-// mode a run is in without loading the simulation.
-export const MODE_TITLE = 'title';
-export const MODE_RUN = 'run';
-export const MODE_PAUSE = 'pause';
-export const MODE_WIN = 'win';
-export const MODE_LOST = 'lost';
+// The five screens a run can be in, kept apart from the run so the cards and boot code can ask what mode
+// a run is in without loading the whole simulation.
+const SCREENS = Object.freeze({
+  title: 'title',
+  run: 'run',
+  pause: 'pause',
+  win: 'win',
+  lost: 'lost',
+});
+
+export const MODE_TITLE = SCREENS.title;
+export const MODE_RUN = SCREENS.run;
+export const MODE_PAUSE = SCREENS.pause;
+export const MODE_WIN = SCREENS.win;
+export const MODE_LOST = SCREENS.lost;

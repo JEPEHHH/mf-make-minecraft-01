@@ -28,13 +28,8 @@ export function drawCeiling(ctx, world) {
   }
 }
 
-// A stone block: bright lid, darker face, hard edges, and either head notches or carved grain.
-function drawStone(ctx, world, x, y, head) {
-  const kind = head ? world.footKinds[x] : world.at(x, y);
-  const shades = STONE_SHADES[kind];
-  const sx = x * TILE;
-  const sy = y * TILE;
-
+// The face, lid and hard edges shared by every stone block.
+function stoneBody(ctx, sx, sy, shades) {
   ctx.fillStyle = shades[0];
   ctx.fillRect(sx, sy, TILE, TILE);
 
@@ -51,10 +46,15 @@ function drawStone(ctx, world, x, y, head) {
 
   ctx.fillStyle = 'rgba(255, 248, 225, 0.35)';
   ctx.fillRect(sx + 2, sy + 2, TILE - 4, 2);
+}
 
+// A head carries three dark notches; a body block carries two carved marks.
+function stoneMarks(ctx, x, y, sx, sy, shades, head) {
   if (head) {
     ctx.fillStyle = PILLAR_TINT;
-    for (let notch = 0; notch < 3; notch++) ctx.fillRect(sx + 5 + notch * 8, sy + TILE - 9, 5, 3);
+    for (let notch = 0; notch < 3; notch++) {
+      ctx.fillRect(sx + 5 + notch * 8, sy + TILE - 9, 5, 3);
+    }
     return;
   }
 
@@ -63,6 +63,17 @@ function drawStone(ctx, world, x, y, head) {
     const seed = hash3(x, y, mark);
     ctx.fillRect(sx + 4 + (seed % 16), sy + 13 + ((seed >>> 6) % 10), 6, 2);
   }
+}
+
+// A stone block: bright lid, darker face, hard edges, and either head notches or carved grain.
+function drawStone(ctx, world, x, y, head) {
+  const kind = head ? world.footKinds[x] : world.at(x, y);
+  const shades = STONE_SHADES[kind];
+  const sx = x * TILE;
+  const sy = y * TILE;
+
+  stoneBody(ctx, sx, sy, shades);
+  stoneMarks(ctx, x, y, sx, sy, shades, head);
 }
 
 // A written glyph: pigmented face, three ink bars, and a bright outline when it is aimed at.
@@ -112,9 +123,7 @@ export function drawSpireTiles(ctx, game) {
 
     for (let y = 0; y < ROWS; y++) {
       const kind = world.at(x, y);
-
-      if (kind === BLANK) continue;
-      if (kind === BEDROCK) continue;
+      if (kind === BLANK || kind === BEDROCK) continue;
 
       if (kind === GLYPH) {
         const aimed = game.aim !== null && game.aim.x === x && game.aim.y === y;
@@ -143,6 +152,7 @@ export function drawWalkerSprite(ctx, walker) {
   const sx = walker.x * TILE;
   const sy = walker.y * TILE;
   const bob = walker.leap ? Math.sin((1 - walker.leap.t / 0.26) * Math.PI) * 10 : 0;
+  const faceLeft = walker.facing <= 0;
 
   const glow = ctx.createRadialGradient(sx + TILE / 2, sy + 10 - bob, 2, sx + TILE / 2, sy + 10 - bob, 26);
   glow.addColorStop(0, 'rgba(255, 226, 150, 0.4)');
@@ -160,14 +170,15 @@ export function drawWalkerSprite(ctx, walker) {
   ctx.fillRect(sx + 7, sy + 10 - bob, TILE - 14, 4);
 
   ctx.fillStyle = '#fbf1c8';
-  ctx.fillRect(sx + (walker.facing > 0 ? TILE - 10 : 6), sy + 9 - bob, 4, 4);
+  ctx.fillRect(sx + (faceLeft ? 6 : TILE - 10), sy + 9 - bob, 4, 4);
 
   ctx.fillStyle = '#d9b45c';
-  ctx.fillRect(sx + (walker.facing > 0 ? TILE - 3 : 1), sy + 14 - bob, 2, 6);
+  ctx.fillRect(sx + (faceLeft ? 1 : TILE - 3), sy + 14 - bob, 2, 6);
 
   if (walker.carry) {
     ctx.fillStyle = WARM;
     ctx.fillRect(sx + 5, sy - 9 - bob, TILE - 10, 7);
+
     ctx.fillStyle = 'rgba(60, 34, 12, 0.6)';
     ctx.fillRect(sx + 5, sy - 4 - bob, TILE - 10, 2);
   }

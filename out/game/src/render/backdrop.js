@@ -10,28 +10,39 @@ const HIGH_NIGHT = '#0e0e1c';
 
 // A hex colour as three channels.
 function channels(hex) {
-  return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const out = [];
+  for (let at = 1; at < 6; at += 2) out.push(parseInt(hex.slice(at, at + 2), 16));
+  return out;
 }
 
 function mix(from, to, t) {
   const a = channels(from);
   const b = channels(to);
-  return `rgb(${a.map((value, index) => Math.round(value + (b[index] - value) * t)).join(',')})`;
+  const parts = [];
+
+  for (let i = 0; i < 3; i++) parts.push(Math.round(a[i] + (b[i] - a[i]) * t));
+  return `rgb(${parts.join(',')})`;
 }
 
 const clamp01 = (value) => Math.min(1, Math.max(0, value));
 
 // Each stop of a ramp fades in on its own, so the horizon brightens before the zenith does.
 function ramp(stops, night, level, rate, step) {
-  return stops.map((stop, index) => mix(night, stop, clamp01(level * rate - index * step)));
+  const colours = [];
+  for (let index = 0; index < stops.length; index++) {
+    colours.push(mix(night, stops[index], clamp01(level * rate - index * step)));
+  }
+  return colours;
 }
 
 function bands(ctx, top, bottom, colours) {
   const height = Math.max(1, bottom - top);
-  colours.forEach((colour, index) => {
-    ctx.fillStyle = colour;
-    ctx.fillRect(0, top + (height / colours.length) * index, VIEW_W, height / colours.length + 1);
-  });
+  const slice = height / colours.length;
+
+  for (let index = 0; index < colours.length; index++) {
+    ctx.fillStyle = colours[index];
+    ctx.fillRect(0, top + slice * index, VIEW_W, slice + 1);
+  }
 }
 
 // Two ramps split by the stage lift, a pale shaft, a low moon and the lit far skyline.
@@ -70,7 +81,9 @@ export function drawBackdrop(ctx, level, lift) {
 
     ctx.fillStyle = 'rgba(255, 236, 190, 0.22)';
     for (let d = top + 12; d < VIEW_H; d += 18) {
-      if (hash3(tower, d, 6) % 3 !== 0) ctx.fillRect(x + 6 + (hash3(tower, d) % (width - 12)), d, 4, 3);
+      if (hash3(tower, d, 6) % 3 !== 0) {
+        ctx.fillRect(x + 6 + (hash3(tower, d) % (width - 12)), d, 4, 3);
+      }
     }
   }
 }

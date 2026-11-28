@@ -14,10 +14,12 @@ export function createPaint(canvas) {
     const lift = Math.round(game.pan ?? 0);
     const level = game.clockNight ?? 0;
 
+    // The far layer and the light sheet are outside the stage offset.
     drawBackdrop(ctx, level, lift);
+
     light.bake(game.world, game.walker);
 
-    // The spire and the walker share the same stage offset.
+    // The spire moves with the stage offset.
     ctx.save();
     ctx.translate(-camX, lift);
     drawCeiling(ctx, game.world);
@@ -26,6 +28,7 @@ export function createPaint(canvas) {
 
     light.blit(ctx, TILE, -camX, lift);
 
+    // The walker and its motes share the same offset.
     ctx.save();
     ctx.translate(-camX, lift);
     drawWalkerSprite(ctx, game.walker);

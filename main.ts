@@ -1,9 +1,9 @@
-// Sandcipher's hand-in program. Two runs of the same commit must leave /output byte for byte the same:
-// the program first clears the three things it owns, then copies game/ and screenshots/ from the
-// repository, and finally lets make.fun's own library write dossier.json from what actually landed.
+// The hand-in program. It stages game/ and screenshots/ into the output folder, then asks make.fun's own
+// library to describe exactly what landed there. Both runs of a commit must leave identical bytes, so the
+// three files this program owns are removed before anything is copied.
 //
-// The grader runs it as `node main.ts` with the repository read-only at /bot, Node 22, no network and no
-// installed packages. Outside the grader, MAKEFUN_OUTPUT_DIR names another folder to write into:
+// Node 22 executes the file directly with the standard library alone. The grader mounts the repository at
+// /bot and writes /output; anywhere else MAKEFUN_OUTPUT_DIR names the destination:
 //
 //   MAKEFUN_OUTPUT_DIR=out node main.ts
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -11,15 +11,15 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 
-// The checkout root: this file's own folder, wherever the repository sits.
-const REPO = fileURLToPath(new URL('.', import.meta.url));
+// The repository root, derived from this module's own address.
+const ROOT = fileURLToPath(new URL('.', import.meta.url));
 
-// The destination: /output under the grader, or the folder the environment variable names.
-const DEST = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
+// Under the grader this resolves to /output; outside it, the named folder.
+const OUTPUT = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 
-// The scorer's limits. Only text_max_bytes changes the dossier's content; the others simply say what the
-// gate would refuse, so this program is held to the same shape.
-const LIMITS = {
+// The scorer's caps, restated here: the dossier text cap changes the bytes written, and the rest are the
+// same refusals the gate applies.
+const CAPS = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
@@ -27,40 +27,46 @@ const LIMITS = {
   game_path_max_bytes: 1000,
 };
 
-// Everything this program writes itself. Clearing these first makes a second run match the first even if
-// an earlier take left a stray file behind.
-const MINE = ['game', 'screenshots', 'dossier.json'];
+// Clearing these first keeps two runs over one commit identical.
+const OWNED = ['game', 'screenshots', 'dossier.json'];
 
-// How many regular files sit below a folder, for the closing line.
-function tally(folder: string): number {
-  let count = 0;
-  for (const name of readdirSync(folder)) {
-    const path = join(folder, name);
-    if (statSync(path).isDirectory()) count += tally(path);
-    else count += 1;
+// Count regular files below a folder, the number the closing line reports.
+function regularFiles(folder: string): number {
+  const stack = [folder];
+  let found = 0;
+
+  while (stack.length > 0) {
+    const here = stack.pop() as string;
+    for (const name of readdirSync(here)) {
+      const path = join(here, name);
+      if (statSync(path).isDirectory()) stack.push(path);
+      else found += 1;
+    }
   }
-  return count;
+
+  return found;
 }
 
-// Replace one destination folder with the repository's copy. screenshots/ exists even when the repository
-// has none, so the gate always finds the folder it looks for.
-function install(name: string): void {
-  const target = join(DEST, name);
-  rmSync(target, { recursive: true, force: true });
-  if (name === 'screenshots') mkdirSync(target, { recursive: true });
-  const source = join(REPO, name);
-  if (existsSync(source)) cpSync(source, target, { recursive: true });
+// Copy a repository folder over its destination. screenshots/ is created even when the repository has none.
+function stage(name: string): void {
+  const destination = join(OUTPUT, name);
+  rmSync(destination, { recursive: true, force: true });
+
+  if (name === 'screenshots') mkdirSync(destination, { recursive: true });
+
+  const origin = join(ROOT, name);
+  if (existsSync(origin)) cpSync(origin, destination, { recursive: true });
 }
 
-mkdirSync(DEST, { recursive: true });
-for (const name of MINE) rmSync(join(DEST, name), { recursive: true, force: true });
-install('game');
-install('screenshots');
+mkdirSync(OUTPUT, { recursive: true });
+for (const name of OWNED) rmSync(join(OUTPUT, name), { recursive: true, force: true });
 
-// Build the dossier from the destination, not the repository, so it describes exactly the files the
-// scorer receives.
-const dossier = buildDossier(DEST, LIMITS);
-writeFileSync(join(DEST, 'dossier.json'), dossier);
+stage('game');
+stage('screenshots');
 
-const files = tally(join(DEST, 'game'));
-console.log(`Sandcipher handed in to ${DEST}: ${files} game files, dossier ${dossier.length} bytes`);
+// Describe the destination, never the repository: this is what the scorer will see.
+const dossier = buildDossier(OUTPUT, CAPS);
+writeFileSync(join(OUTPUT, 'dossier.json'), dossier);
+
+const gameFiles = regularFiles(join(OUTPUT, 'game'));
+console.log(`Sandcipher handed in to ${OUTPUT}: ${gameFiles} game files, dossier ${dossier.length} bytes`);

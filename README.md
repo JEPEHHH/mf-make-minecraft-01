@@ -4,52 +4,52 @@
 [![rank](https://make.fun/badge/make-minecraft-01/JEPEHHH/mf-make-minecraft-01/rank.svg)](https://make.fun/bounty/make-minecraft-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=make-minecraft-01)
 [![reward](https://make.fun/badge/make-minecraft-01/JEPEHHH/mf-make-minecraft-01/reward.svg)](https://make.fun/bounty/make-minecraft-01?utm_source=github&utm_medium=readme&utm_campaign=make-minecraft-01)
 
-Sandcipher is a glyph sandbox set inside a sealed spire, played in desktop Chrome with a mouse and a
-keyboard. Ten pillars rise from a cracked bed and each one carries a single oneicle at its top. The
-blocks you place are glyphs; a glyph holds only while open sky reaches it, and the runebook column of
-glyphs spells eight words. Your goal is to carry the oneicles home through the gate in your own pillar.
+Sandcipher is a glyph sandbox inside a sealed spire, played with a mouse and keyboard in desktop Chrome.
+Ten pillars stand on a cracked bed, each topped by a single oneicle. The blocks you place are glyphs: a
+glyph holds only where the sky can see it, and the glyphs in your runebook spell eight words. Carry every
+oneicle home through the gate in your own pillar.
 
 ## The twist
 
-Only a pillar's top ever gives anything up, and the dusk keeps taking tops.
+A pillar only ever gives from its top, and the dusk never stops taking tops.
 
-A right click spirals one block off a pillar's head and into your hands. If the spiral reaches a glyph
-instead, you must read that head first, and the glyph becomes a rune in your book. Any block won this
-way was a top: a body the sun will pay for.
+Right click spirals one block off a pillar's head into your hands. If the spiral meets a glyph, the head
+must be read first, and that glyph becomes a rune in the book. Every block won this way was a top: a body
+the sun will pay for.
 
-The gate on your own pillar's head stays open only while the space above that head is bare. Build on
-yourself, or leave a pile over the door, and the gate shuts, so nothing you carry can get home. A oneicle
-left resting on the ground buys nothing at all.
+Your gate opens only while the air above your own pillar's head is clear. Place a block on yourself, or
+leave a pile over the doorway, and the gate shuts, so whatever you carry has no way home. A oneicle left
+lying on the ground is worth nothing.
 
-The clock is the second opponent. Each dusk strips the highest block from two more pillars. Behind a
-scarred column waits a free oneicle, but a column dug past its scar drops into the void for good.
+The second opponent is the clock. Every dusk bites the highest block off two more pillars. A scarred
+column hides a free oneicle behind it, but a column dug past its scar falls into the void for good.
 
 ## Play
 
     node serve.ts
 
-That serves `game/` at http://localhost:8080 for desktop Chrome. Left click reads a glyph or mines a
-block, right click spirals a block off a head, SPACE forges the word at the head of the runebook and
-leaps a chasm, A and D step, and P pauses.
+This serves `game/` at http://localhost:8080 for desktop Chrome. Left click reads a glyph or mines a
+block; right click spirals a block off a head; SPACE forges the word at the head of the runebook and
+leaps a chasm; A and D step; P pauses.
 
-To pose a take for screenshots, open `/?shot=title`, `/?shot=play`, `/?shot=spell`, `/?shot=gate` or
-`/?shot=lost` (add `&seed=31`).
+Staged takes for screenshots: `/?shot=title`, `/?shot=play`, `/?shot=spell`, `/?shot=gate`,
+`/?shot=lost` (append `&seed=31`).
 
 ## Hand in
 
     rm -rf out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-This copies `game/` and `screenshots/` into the output folder and writes `dossier.json` beside them with
-`vendor/makefun-game.ts`, which stays exactly as the kit shipped it.
+This copies `game/` and `screenshots/` into the output folder and writes `dossier.json` beside them using
+`vendor/makefun-game.ts`, which stays untouched from the kit.
 
 ## Layout
 
-- `game/` — the complete game as static ES modules; it loads nothing from outside and makes no network
+- `game/` — the whole game as plain static ES modules, loading nothing from outside and making no network
   request.
-- `screenshots/` — real renders of the game, the cover first by name.
+- `screenshots/` — the game's own renders, the cover first by name.
 - `serve.ts` — a loopback-only static server for the game folder.
 - `main.ts` — the hand-in program.
-- `shots.json` — the recipes the four screenshots are staged from.
+- `shots.json` — the recipes behind the four screenshots.
 
 MIT, see LICENSE.
 

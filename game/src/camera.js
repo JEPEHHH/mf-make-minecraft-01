@@ -1,21 +1,27 @@
-// The whole spire fits the stage at once, so the camera never scrolls. It is a fixed left gutter plus the
-// two conversions the pointer code needs.
+// The unsealed spire fits the stage at once, so the camera never scrolls. It is one fixed left gutter
+// plus the two conversions the pointer code needs.
 import { TILE } from './config.js';
 
-const GUTTER_WIDTH = 300;
+const LEFT_GUTTER = 300;
 
-export const GUTTER = GUTTER_WIDTH;
+export const GUTTER = LEFT_GUTTER;
 
 export function createCamera() {
-  const toStage = (x) => x * TILE + GUTTER_WIDTH;
+  // A cell coordinate to a stage pixel.
+  function toStage(x) {
+    return x * TILE + LEFT_GUTTER;
+  }
 
-  const toCell = (stageX, stageY) => ({
-    x: Math.floor((stageX - GUTTER_WIDTH) / TILE),
-    y: Math.floor(stageY / TILE),
-  });
+  // A stage pixel back to the cell under it.
+  function toCell(stageX, stageY) {
+    return {
+      x: Math.floor((stageX - LEFT_GUTTER) / TILE),
+      y: Math.floor(stageY / TILE),
+    };
+  }
 
   return {
-    gutter: GUTTER_WIDTH,
+    gutter: LEFT_GUTTER,
     toStage,
     toCell,
     pan: () => 0,

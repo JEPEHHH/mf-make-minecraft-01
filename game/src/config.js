@@ -70,6 +70,11 @@ export const GRAVITY = 34;
 export const FALL_LETHAL = 9;
 export const JUMP = 11.2;
 
+// How many turns off a pillar's head a grave leaves: its foot and its two supports.
+export const GRAVE_TURNS = 3;
+// The most blocks a pillar may lose to a dusk before it is only a grave: bone ground stays standing.
+export const GRIND_LIMIT = 9;
+
 export const POCKET_DEPTH = 3;
 export const POCKET_MIN = 8;
 export const POCKET_MAX = 25;

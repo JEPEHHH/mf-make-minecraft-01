@@ -2,10 +2,8 @@
 // scene sits behind the title, the play and both end cards, so a screenshot of any card is a real frame
 // of the game and never a mock. Everything here is seeded: the same seed and the same moves make the
 // same picture.
-import {
-  BEST_KEY, BLANK, CARRIED_TIME, CEIL_ROW, COLS, DAY_SECONDS, DUSK_SECONDS, GLYPH, MAX_RUNES, ONEICLE_PER_BIND,
-  ONEICLE_PER_SPIRAL, ROWS, RUNE_TIME, SHARD, SLY_EVERY, SPELL_WINDOW, STEP,
-} from './config.js';
+import { BEST_KEY, BLANK, CARRIED_TIME, CEIL_ROW, CHASM_HP, COLS, DAY_SECONDS, DUSK_SECONDS, GLYPH, MAX_RUNES,
+  ONEICLE_PER_BIND, ONEICLE_PER_SPIRAL, ROWS, RUNE_TIME, SHARD, SLY_EVERY, SPELL_WINDOW, STEP } from './config.js';
 import { createWalker } from './player.js';
 import { createSpells } from './spells.js';
 import { createCamera, GUTTER } from './camera.js';
@@ -107,8 +105,17 @@ export function createRun(seed) {
     run.lineT = 0;
     run.swing = 9;
     freshWorld(worldSeed, hero ?? worldSeed % COLS);
+    run.walker.hp = CHASM_HP;
+    // The walker starts on the head of the hero pillar, carrying its own oneicle: the gate's cell is the
+    // cell it stands in, and the gate stands open the moment the block leaves the hands.
+    run.walker.y = run.world.groundRow[run.hero] - 1;
+    run.walker.carry = true;
+    run.carryClock = CARRIED_TIME;
+    run.night = 0;
+    run.world.set(run.hero, run.world.shardRow[run.hero], BLANK);
+    run.goals.gate.door = run.walker.y;
     run.mode = MODE_RUN;
-    say('the sun is up and the gate is open: dig the oneicle out of every pillar');
+    tride();
   };
 
   // The title scene: the same world, the walker at its head.
@@ -130,18 +137,19 @@ export function createRun(seed) {
     return run.spells.list().length;
   }
 
-  // A shard comes home the moment the walker stands under the gate, empty-handed, and the gate is open.
+  // The gate is the head of the hero pillar. A oneicle brought there is home the moment the walker stands
+  // in it empty-handed and does not pick the oneicle back up.
   function tride() {
     if (run.mode !== MODE_RUN || run.walker.dead) return false;
-    const top = door().y - 1;
-    if (run.walker.x !== run.hero || run.walker.y !== top) return false;
+    if (run.walker.x !== run.hero || run.walker.y !== run.goals.door()) return false;
     if (run.walker.carry || runeCount() > 0) return false;
     if (!run.goals.pay(run.walker)) {
-      say('the gate is sealed under a block');
+      say('a block sits in the gate: lift it out');
       sound.gate();
       return false;
     }
     sound.home();
+    run.line = '';
     if (run.goals.remaining <= 0) {
       finish('win');
       return true;
@@ -189,8 +197,13 @@ export function createRun(seed) {
     if (kind === SHARD) {
       run.world.set(x, y, BLANK);
       run.carryClock = CARRIED_TIME;
-      say('a oneicle in hand: walk it home through the gate');
+      say('the oneicle is in hand: carry it home through the gate');
       sound.shard();
+      // A picked oneicle leaves a hole; the walker drops one cell and lands on the next block down.
+      if (run.walker.x === x && run.walker.y + 1 === y) {
+        run.walker.y += 1;
+        run.walker.ground = false;
+      }
       return;
     }
     if (kind === BLANK) {
@@ -202,12 +215,12 @@ export function createRun(seed) {
       }
       bind(x, y);
       sound.bind();
-      if (x === run.hero && run.goals.door() === y) say('glyph in the door: the gate stays shut');
+      if (x === run.hero && run.goals.door() === y) say('a glyph in the gate: no oneicle comes through');
       return;
     }
     if (run.world.at(x, y - 1) === BLANK) {
       bind(x, y - 1);
-      if (x === run.hero && run.goals.door() === y - 1) say('glyph in the door: the gate stays shut');
+      if (x === run.hero && run.goals.door() === y - 1) say('a glyph in the gate: no oneicle comes through');
       sound.bind();
       return;
     }
@@ -239,12 +252,25 @@ export function createRun(seed) {
       return;
     }
     const head = headOf(cell.x);
-    if (run.world.at(cell.x, head) === GLYPH) {
+    const kind = run.world.at(cell.x, head);
+    if (kind === GLYPH) {
       say('a glyph in the way: read it first');
       sound.refuse();
       return;
     }
     run.spent += ONEICLE_PER_SPIRAL;
+    // A oneicle on a head is dug out as well, so the walker may spiral by the gate's own door.
+    if (kind === SHARD) {
+      run.world.set(cell.x, head, BLANK);
+      run.carryClock = CARRIED_TIME;
+      if (cell.x === run.walker.x && head === run.walker.y + 1) {
+        run.walker.y += 1;
+        run.walker.ground = false;
+      }
+      sound.shard();
+      say(`spiral: pillar ${cell.x + 1} turns and its oneicle is in hand`);
+      return;
+    }
     dig(cell.x, head);
     say(`spiral: the head of pillar ${cell.x + 1} comes off`);
   };
@@ -336,23 +362,15 @@ export function createRun(seed) {
     }
   }
 
-  // Shared click: a placed glyph is a spell, never a body block, which is the core of the twist that
-  // carries into the gold rule once the next frame settles it.
+  // A landing settles what the walker stands on: anything but a oneicle under it is a floor, and a block
+  // on its head is carried. The oneicle picked up leaves the head cell empty, so it is never a floor.
   run.settle = function settle() {
     if (run.mode !== MODE_RUN || run.walker.dead) return;
     const w = run.walker;
-    const under = w.y + 1 < ROWS ? run.world.at(w.x, w.y + 1) : 1;
-    if (under === BLANK) {
-      run.mover.release();
-      return;
-    }
-    if (run.mover.standing()) {
-      // A block dropped on the head, or a glyph that stands as ground, is carried.
-      return;
-    }
-    run.world.set(w.x, under, run.world.footKinds[w.x]);
-    w.ground = true;
-    sound.carry();
+    if (!w.ground || w.leap) return;
+    const under = w.y + 1;
+    const underKind = under < ROWS ? run.world.at(w.x, under) : BLANK;
+    if (underKind === BLANK || underKind === GLYPH) run.world.set(w.x, under, run.world.footKinds[w.x]);
   };
 
   // The clock: the dusk bites two pillars a dusk, the daybreak puts the sun back up.
@@ -371,6 +389,13 @@ export function createRun(seed) {
       if (result === 'scared') say(`pillar ${column + 1} is scarred through`);
       else if (result === 'ground') say(`dusk: the top of pillar ${column + 1} falls`);
     }
+  }
+
+  // The mark under the walker: a chasm takes three blocks of the fall off it before it is out.
+  function mark() {
+    run.walker.carry = false;
+    run.walker.hp = CHASM_HP;
+    say('into the chasm: three blocks of the fall until the mark runs out');
   }
 
   function finish(how) {
@@ -415,7 +440,18 @@ export function createRun(seed) {
     run.spells.prune();
     const landed = run.mover.leapStep(run.world, dt);
     if (landed !== null) tride();
+    const wasUp = run.walker.ground;
     run.mover.fall(run.world, dt);
+    // The walker never hung in the pillar: a drop that is not a leap is a hit on the mark.
+    const leftGround = wasUp && !run.walker.ground && !run.walker.dead && !run.walker.leap;
+    if (leftGround) {
+      run.walker.hp = (run.walker.hp ?? CHASM_HP) - 1;
+      mark();
+      if (run.walker.hp <= 0) run.mover.kill('the mark ran out under the fall');
+      return;
+    }
+    // Landing is a settle: a block on the head is carried, a glyph on the ground is a block to stand on.
+    run.settle();
   }
 
   run.step = step;
@@ -464,10 +500,16 @@ export function createRun(seed) {
 
   run.jump = function jump() {
     if (run.mode !== MODE_RUN || run.walker.dead) return;
-    if (!run.walker.leap && run.world.chasms[run.walker.x + run.walker.facing]) {
+    const ahead = run.walker.x + run.walker.facing;
+    if (!run.walker.leap && run.world.chasms[ahead]) {
       run.mover.leap(run.world, run.walker.facing);
       sound.leap();
+      return;
     }
+    // Nothing to leap: the walker hops the one pile in front and steps over it.
+    const now = run.walker.y;
+    run.mover.step(run.world, run.walker.facing);
+    if (run.walker.y < now) run.mover.land(0);
   };
 
   run.setAim = function setAim(cell) {
@@ -478,7 +520,6 @@ export function createRun(seed) {
   return run;
 }
 
-export const RUNE_CAP = MAX_RUNES;
-export const RUNE_LIFE = RUNE_TIME;
-export const RUNE_FADE = SPELL_WINDOW;
+// The takes are typed as they are read in config: casts and cells are strings, so a stage never needs a
+// cast table here.
 export const STAGE_STEP = STEP;

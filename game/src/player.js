@@ -72,6 +72,7 @@ export function createWalker(hero) {
     },
 
     leapStep(world, dt) {
+      if (!walker.leap) return null;
       walker.leap.t += dt;
       if (walker.leap.t < 0.26) return null;
       const to = walker.leap.to;

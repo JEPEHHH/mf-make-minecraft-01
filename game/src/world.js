@@ -2,7 +2,7 @@
 // two packed kind rows under the ground, the ground glyph on top, and above it the sky with the shard's
 // pillar and the ceiling slab. A bite takes a block off the open top, one glyph a dusk, and leaves a scar
 // behind, so a column is only ever lost from the outside in.
-import { BEDROCK, BLANK, CEIL_ROW, COLS, FLOOR_ROWS, GLYPH, POCKET_MAX, POCKET_MIN, ROWS, SCAR_GRACE, SHARD } from './config.js';
+import { BEDROCK, BLANK, CEIL_ROW, COLS, FLOOR_ROWS, GLYPH, GRAVE_TURNS, GRIND_LIMIT, POCKET_MAX, POCKET_MIN, ROWS, SCAR_GRACE, SHARD } from './config.js';
 import { hash3, mulberry32, pick, span } from './rng.js';
 
 const KINDS = ['slate', 'ash', 'clay'];
@@ -35,15 +35,16 @@ export function createWorld(seed) {
   const grid = [];
 
   for (let x = 0; x < COLS; x++) {
-    topRow[x] = span(random, 13, 21);
-    groundRow[x] = topRow[x] + span(random, 8, 12);
+    topRow[x] = span(random, 15, 18);
+    groundRow[x] = topRow[x] + span(random, 12, 14);
     supports[x] = supportsFor(footKinds, x, random);
     glyphs[x] = new Array(ROWS).fill(0);
     grid[x] = new Array(ROWS).fill(BLANK);
-    for (let y = 0; y < FLOOR_ROWS; y++) grid[x][ROWS - 1 - y] = BED;
+    for (let y = 0; y < FLOOR_ROWS; y++) grid[x][ROWS - 1 - y] = BEDROCK;
     grid[x][groundRow[x]] = footKinds[x];
     grid[x][groundRow[x] + 1] = supports[x][0];
     grid[x][groundRow[x] + 2] = supports[x][1];
+    // Only the pack row under the sky is cut: a pillar keeps its foot and both supports.
     // The sky: a little pillar of glyphs with the shard in its last cell.
     const foot = topRow[x] + span(random, 4, 6);
     const tall = span(random, 2, 3);
@@ -53,6 +54,16 @@ export function createWorld(seed) {
     }
     shardRow[x] = foot + tall;
     grid[x][shardRow[x]] = SHARD;
+  }
+
+  // Every pillar is carved down to a grave of four turns: the sky stack above it is a cut, so a head is
+  // always four blocks over rock and a column is worth spiralling.
+  for (let x = 0; x < COLS; x++) {
+    const grave = groundRow[x] - GRAVE_TURNS + 1;
+    for (let y = grave; y < ROWS - FLOOR_ROWS; y++) {
+      if (grid[x][y] !== BEDROCK) grid[x][y] = BLANK;
+    }
+    topRow[x] = grave;
   }
 
   const inBounds = (x, y) => x >= 0 && x < COLS && y >= 0 && y < ROWS;
@@ -114,23 +125,29 @@ export function createWorld(seed) {
 
   function canCut(x, y) {
     const kind = at(x, y);
-    return kind !== BLANK && kind !== BED && !chasms[x];
+    return kind !== BLANK && kind !== BEDROCK && !chasms[x];
   }
 
-  // The dusk bites this column: the top standing block comes off, scar after scar, then the column.
+  // The dusk bites this column: the top standing block comes off, scar after scar, then the column falls.
+  // A column only ever gives what stands over its grave, so the grave's own blocks are never taken.
   function bite(x) {
     if (!ground[x]) return 'lost';
     if (chasms[x]) return 'scared';
-    if (biteCount[x] > SCAR_GRACE) {
+    const grave = topRow[x] - SCAR_GRACE;
+    if (biteCount[x] >= GRIND_LIMIT) {
       scar(x);
       return 'scared';
     }
     for (let row = CEIL_ROW + 1; row < ROWS; row++) {
       const kind = grid[x][row];
       if (kind === BLANK || kind === GLYPH || kind === SHARD) continue;
+      if (kind === BEDROCK) break;
       biteCount[x] += 1;
-      if (kind === BED) return 'none';
       grid[x][row] = BLANK;
+      if (row <= grave) {
+        scar(x);
+        return 'scared';
+      }
       return 'ground';
     }
     return 'none';

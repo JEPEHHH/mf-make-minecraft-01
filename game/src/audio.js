@@ -46,6 +46,7 @@ function burst(length, gain = 0.05) {
 
 export const sound = {
   bind: () => tone(470, 0.07, 'triangle', 0.045, 120),
+  rune: () => tone(620, 0.06, 'triangle', 0.03, 60),
   refuse: () => tone(160, 0.1, 'square', 0.035, -40),
   carry: () => tone(300, 0.07, 'triangle', 0.045, 90),
   spell: () => {

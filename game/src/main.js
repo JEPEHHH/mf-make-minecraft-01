@@ -1,6 +1,6 @@
-// Boot and the single loop. Input becomes a tiny action record, the run advances in fixed 1/60 s
-// steps, and the stage paints whatever state it finds. A `?shot=` query replays one take, paints two
-// frames, then raises `window.__shotReady` for the screenshot runner.
+// Entry point. It wires the canvas, turns pointer and key events into a tiny action record, advances the
+// run in fixed 1/60 s steps, and paints the result. Opening the page with `?shot=` replays a staged take,
+// paints two frames, then signals the screenshot runner through `window.__shotReady`.
 import { STEP, TAKES, VIEW_H, VIEW_W } from './config.js';
 import { createRun, MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './run.js';
 import { createPaint } from './paint.js';
@@ -16,17 +16,16 @@ const seedArg = Number.parseInt(params.get('seed') ?? '', 10);
 const seed = Number.isInteger(seedArg) ? seedArg >>> 0 : Math.floor(Math.random() * 4294967296);
 
 const run = createRun(seed);
-// Console handles: handy while debugging, and the screenshot runner uses the same page.
+// Debug handles, shared with the screenshot runner.
 window.__r = run;
 window.__ready = false;
 
 const paint = createPaint(canvas);
-const keys = new Set();
-let click = 0;
-let clickCell = null;
+const heldKeys = new Set();
+const pendingClick = { button: 0, cell: null };
 
-// Map a pointer event onto stage pixels and a grid cell.
-function point(event) {
+// Translate a pointer event into stage pixels and the cell under it.
+function stagePoint(event) {
   const box = canvas.getBoundingClientRect();
   const x = ((event.clientX - box.left) / box.width) * VIEW_W;
   const y = ((event.clientY - box.top) / box.height) * VIEW_H;
@@ -35,7 +34,7 @@ function point(event) {
 
 window.addEventListener('keydown', (event) => {
   if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
-  keys.add(event.code);
+  heldKeys.add(event.code);
   openAudio();
 
   if (event.repeat) return;
@@ -46,26 +45,27 @@ window.addEventListener('keydown', (event) => {
     else run.confirm();
   } else if (event.code === 'KeyP') run.input({ pause: true });
 });
-window.addEventListener('keyup', (event) => keys.delete(event.code));
+window.addEventListener('keyup', (event) => heldKeys.delete(event.code));
 
 window.addEventListener('pointerdown', (event) => {
   openAudio();
-  const at = point(event);
+  const at = stagePoint(event);
   run.setAim(at.cell);
   if (event.button === 0) {
-    click = 1;
-    clickCell = at.cell;
+    pendingClick.button = 1;
+    pendingClick.cell = at.cell;
   } else if (event.button === 2) {
-    click = 2;
-    clickCell = at.cell;
+    pendingClick.button = 2;
+    pendingClick.cell = at.cell;
   }
 });
-window.addEventListener('pointermove', (event) => run.setAim(point(event).cell));
+window.addEventListener('pointermove', (event) => run.setAim(stagePoint(event).cell));
 window.addEventListener('contextmenu', (event) => event.preventDefault());
 
-function gather() {
-  const action = { click, cell: clickCell };
-  click = 0;
+// Read and clear the pending click, so one press becomes one action.
+function takeClick() {
+  const action = { click: pendingClick.button, cell: pendingClick.cell };
+  pendingClick.button = 0;
   return action;
 }
 
@@ -76,7 +76,7 @@ function paintFrame() {
   window.__ready = !shot;
 }
 
-// Stage a take from shots.json: the run performs the recipe and the stage paints its real frame.
+// Stage a take from shots.json; the run performs the recipe and the stage paints its real frame.
 function playShot(name) {
   quietAudio(true);
   if (name === 'title') titleShot(run, TAKES.title.seed);
@@ -86,32 +86,32 @@ function playShot(name) {
   run.setAim({ x: run.hero, y: Math.max(3, head - 2) });
 
   let painted = 0;
-  const frames = () => {
+  const paintTwo = () => {
     paintFrame();
     painted += 1;
-    if (painted < 2) requestAnimationFrame(frames);
+    if (painted < 2) requestAnimationFrame(paintTwo);
     else window.__shotReady = true;
   };
-  requestAnimationFrame(frames);
+  requestAnimationFrame(paintTwo);
 }
 
-// The live game loop.
-function foreground() {
+// The live loop: catch up in whole fixed steps, never more than a quarter second at a time.
+function startLoop() {
   run.readBest();
-  let last = performance.now();
-  let carry = 0;
+  let previous = performance.now();
+  let accumulator = 0;
 
   function frame(now) {
     requestAnimationFrame(frame);
-    carry += Math.min((now - last) / 1000, MAX_FRAME);
-    last = now;
+    accumulator += Math.min((now - previous) / 1000, MAX_FRAME);
+    previous = now;
 
-    run.input(gather());
-    while (carry >= STEP) {
+    run.input(takeClick());
+    while (accumulator >= STEP) {
       run.step(STEP);
-      carry -= STEP;
+      accumulator -= STEP;
     }
-    // A held block does not expire while the walker stands still on it.
+    // A block held while standing still does not run out of time.
     if (run.walker.carry && run.walker.ground) run.carryClock = Math.max(run.carryClock, 0.1);
     paintFrame();
   }
@@ -129,7 +129,7 @@ if (shot) {
   playShot(shot);
 } else {
   run.toTitle(seed);
-  foreground();
+  startLoop();
 }
 
 export { run, MODE_TITLE, MODE_WIN, MODE_LOST };

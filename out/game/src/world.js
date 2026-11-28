@@ -1,30 +1,27 @@
-// The spire, one column at a time. A fresh column is a packed shaft: the cracked bed, two support
-// blocks, a foot, and high above it a floating stack of glyphs with a oneicle underneath. Every shaft is
-// then carved back to a four-block grave, which keeps its head worth spiralling and gives the dusk a top
-// to take.
+// The spire is built column by column. Each fresh shaft has the cracked bed, a foot, two supports and a
+// floating stack of glyphs with a oneicle under it; carving then leaves every column at a four-block
+// grave so its head is always worth turning and the dusk always has something to take.
 import {
   BEDROCK, BLANK, CEIL_ROW, COLS, FLOOR_ROWS, GLYPH, GRAVE_TURNS, GRIND_LIMIT,
   POCKET_MAX, POCKET_MIN, ROWS, SCAR_GRACE, SHARD,
 } from './config.js';
 import { hash3, mulberry32, pick, span } from './rng.js';
 
-const STONE_KINDS = ['slate', 'ash', 'clay'];
-const OPEN = [BLANK, GLYPH, SHARD];
-const OUTSIDE = 1;
+const ROCK_KINDS = ['slate', 'ash', 'clay'];
+const OPEN_KINDS = [BLANK, GLYPH, SHARD];
+const SOLID_OUTSIDE = 1;
 
-// Two supports beneath a foot, picked away from the foot's own kind so each column reads as layers.
-function pickSupports(footKinds, x, random) {
-  const foot = footKinds[x];
-  const chosen = [];
-  for (let attempt = 0; attempt < 8 && chosen.length < 2; attempt++) {
-    const kind = pick(STONE_KINDS, random);
-    if (kind !== foot && !chosen.includes(kind)) chosen.push(kind);
+// Choose the two supports under a foot, avoiding the foot's own kind and each other.
+function supportPair(foot, random) {
+  const pair = [];
+  for (let tries = 0; tries < 8 && pair.length < 2; tries++) {
+    const kind = pick(ROCK_KINDS, random);
+    if (kind !== foot && !pair.includes(kind)) pair.push(kind);
   }
-  while (chosen.length < 2) {
-    const next = STONE_KINDS[(STONE_KINDS.indexOf(foot) + chosen.length + 1) % 3];
-    chosen.push(next);
+  while (pair.length < 2) {
+    pair.push(ROCK_KINDS[(ROCK_KINDS.indexOf(foot) + pair.length + 1) % 3]);
   }
-  return chosen;
+  return pair;
 }
 
 export function createWorld(seed) {
@@ -33,7 +30,7 @@ export function createWorld(seed) {
   const topRow = new Array(COLS).fill(0);
   const groundRow = new Array(COLS).fill(0);
   const shardRow = new Array(COLS).fill(0);
-  const footKinds = Array.from({ length: COLS }, (_, x) => STONE_KINDS[hash3(x, 17, 3) % 3]);
+  const footKinds = Array.from({ length: COLS }, (_, x) => ROCK_KINDS[hash3(x, 17, 3) % 3]);
   const supports = [];
   const chasms = new Array(COLS).fill(false);
   const ground = new Array(COLS).fill(true);
@@ -41,31 +38,36 @@ export function createWorld(seed) {
   const glyphs = [];
   const grid = [];
 
+  // Lay every shaft, one column at a time, in the same seeded order the spinner was tuned for.
   for (let x = 0; x < COLS; x++) {
-    topRow[x] = span(random, 15, 18);
-    groundRow[x] = topRow[x] + span(random, 12, 14);
-    supports[x] = pickSupports(footKinds, x, random);
+    const ceiling = span(random, 15, 18);
+    const footRow = ceiling + span(random, 12, 14);
+    const pair = supportPair(footKinds[x], random);
+    const stackBase = ceiling + span(random, 4, 6);
+    const stackHeight = span(random, 2, 3);
+
+    topRow[x] = ceiling;
+    groundRow[x] = footRow;
+    supports[x] = pair;
     glyphs[x] = new Array(ROWS).fill(0);
     grid[x] = new Array(ROWS).fill(BLANK);
 
     for (let row = 0; row < FLOOR_ROWS; row++) grid[x][ROWS - 1 - row] = BEDROCK;
 
-    grid[x][groundRow[x]] = footKinds[x];
-    grid[x][groundRow[x] + 1] = supports[x][0];
-    grid[x][groundRow[x] + 2] = supports[x][1];
+    grid[x][footRow] = footKinds[x];
+    grid[x][footRow + 1] = pair[0];
+    grid[x][footRow + 2] = pair[1];
 
-    // The sky stack: a couple of glyphs, then the column's oneicle sitting under them.
-    const stackFoot = topRow[x] + span(random, 4, 6);
-    const stackTall = span(random, 2, 3);
-    for (let i = 0; i < stackTall; i++) {
-      grid[x][stackFoot + i] = GLYPH;
-      glyphs[x][stackFoot + i] = Math.floor(random() * 8);
+    // A couple of sky glyphs, with the column's oneicle resting under them.
+    for (let i = 0; i < stackHeight; i++) {
+      grid[x][stackBase + i] = GLYPH;
+      glyphs[x][stackBase + i] = Math.floor(random() * 8);
     }
-    shardRow[x] = stackFoot + stackTall;
+    shardRow[x] = stackBase + stackHeight;
     grid[x][shardRow[x]] = SHARD;
   }
 
-  // Carve every shaft back to its grave: everything over the foot and its two supports comes off.
+  // Carve the shafts back to their graves; only the bed and the grave body survive.
   for (let x = 0; x < COLS; x++) {
     const grave = groundRow[x] - GRAVE_TURNS + 1;
     for (let y = grave; y < ROWS - FLOOR_ROWS; y++) {
@@ -76,8 +78,8 @@ export function createWorld(seed) {
 
   const inBounds = (x, y) => x >= 0 && x < COLS && y >= 0 && y < ROWS;
 
-  // Anything read outside the grid comes back as solid bed, so callers need no bounds check.
-  const at = (x, y) => (inBounds(x, y) ? grid[x][y] : OUTSIDE);
+  // Anything outside the grid reads as solid bed, which lets callers probe without a bounds test.
+  const at = (x, y) => (inBounds(x, y) ? grid[x][y] : SOLID_OUTSIDE);
 
   const glyphAt = (x, y) => (inBounds(x, y) ? glyphs[x][y] : 0);
 
@@ -87,18 +89,17 @@ export function createWorld(seed) {
     glyphs[x][y] = glyph;
   }
 
-  const openCell = (x, y) => OPEN.includes(grid[x][y]);
+  const isOpen = (x, y) => OPEN_KINDS.includes(grid[x][y]);
 
-  // Is there unbroken air from under the ceiling down to this cell?
+  // Is the whole shaft from under the ceiling down to this cell open?
   function clearedAbove(x, y) {
     for (let row = y - 1; row > CEIL_ROW; row--) {
-      if (!openCell(x, row)) return false;
+      if (!isOpen(x, row)) return false;
     }
     return true;
   }
 
-  // The light ladder: a column with a chasm under it has no sky, and the first solid cell shades the
-  // cells below it.
+  // The light ladder: a chasm robs its column of sky, and the first solid cell shades everything below.
   function litMap() {
     const lit = [];
     for (let x = 0; x < COLS; x++) {
@@ -106,7 +107,7 @@ export function createWorld(seed) {
       let open = !chasms[x];
       for (let y = CEIL_ROW + 1; y < ROWS; y++) {
         lit[x][y] = open;
-        if (!openCell(x, y)) open = false;
+        if (!isOpen(x, y)) open = false;
       }
     }
     return lit;
@@ -115,7 +116,7 @@ export function createWorld(seed) {
   function skyAbove(x, y) {
     if (chasms[x]) return false;
     for (let row = CEIL_ROW + 1; row < y; row++) {
-      if (!openCell(x, row)) return false;
+      if (!isOpen(x, row)) return false;
     }
     return true;
   }
@@ -124,12 +125,12 @@ export function createWorld(seed) {
   function openBelow(x, y) {
     for (let row = y + 1; row < ROWS; row++) {
       if (grid[x][row] === BLANK) continue;
-      return openCell(x, row);
+      return isOpen(x, row);
     }
     return false;
   }
 
-  // A glyph may only take hold in open light: sky overhead, and air or open bed below.
+  // Glyphs need open light: sky overhead and air or open bed below.
   function canBind(x, y) {
     if (!inBounds(x, y) || y <= CEIL_ROW || y >= ROWS - FLOOR_ROWS) return false;
     if (grid[x][y] !== BLANK) return false;
@@ -141,8 +142,8 @@ export function createWorld(seed) {
     return kind !== BLANK && kind !== BEDROCK && !chasms[x];
   }
 
-  // The dusk takes the highest solid body block in a column. Once that reaches the grave line the
-  // column scars through and falls into the void. Sky glyphs and oneicles are never bitten.
+  // The dusk eats the highest body block of a column. Reaching the grave line scars the column through;
+  // sky glyphs and oneicles are never touched.
   function bite(x) {
     if (!ground[x]) return 'lost';
     if (chasms[x]) return 'scared';
@@ -166,7 +167,7 @@ export function createWorld(seed) {
     return 'none';
   }
 
-  // A scarred column is a chasm: every block gone, only the void left.
+  // A scarred column becomes a chasm: every block and glyph gone.
   function scar(x) {
     chasms[x] = true;
     ground[x] = false;

@@ -1,7 +1,7 @@
 // The four full-screen cards. Each one is painted over a real frame of the spire, so a staged screenshot
 // is still the live game. The take stager below replays a shots.json recipe through the actual run.
 import { BEST_KEY, HERO_COLOUR, TILE, VIEW_H, VIEW_W } from './config.js';
-import { MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './run.js';
+import { MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './sim/modes.js';
 
 const FONT = '"Palatino Linotype", Palatino, Georgia, serif';
 const BRASS = '#d9ab63';

@@ -2,8 +2,9 @@
 // run in fixed 1/60 s steps, and paints the result. Opening the page with `?shot=` replays a staged take,
 // paints two frames, then signals the screenshot runner through `window.__shotReady`.
 import { STEP, TAKES, VIEW_H, VIEW_W } from './config.js';
-import { createRun, MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './run.js';
-import { createPaint } from './paint.js';
+import { createRun } from './sim/loop.js';
+import { MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './sim/modes.js';
+import { createPaint } from './render/scene.js';
 import { drawHud } from './hud.js';
 import { drawCard, stageShot, titleShot } from './screens.js';
 import { openAudio, quietAudio } from './audio.js';

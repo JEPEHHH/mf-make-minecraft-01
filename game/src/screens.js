@@ -1,27 +1,29 @@
-// The cards: the title, the pause, the win and the lost scene. Each one is a drawn scene behind a board,
-// so a screenshot is the game itself and never a mock. `stageShot` replays a take's moves so the cover
-// screenshots land on real frames.
+// The title, pause, win and lost cards. Every card is drawn over a live frame of the spire, so the
+// screenshots are the game itself. The take stager replays a shots.json recipe through the real run.
 import { BEST_KEY, HERO_COLOUR, TILE, VIEW_H, VIEW_W } from './config.js';
 import { MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './run.js';
 
 const FONT = '"Palatino Linotype", Palatino, Georgia, serif';
 
-function board(ctx, w = 560, h = 380) {
+function card(ctx, w = 560, h = 380) {
   const x = (VIEW_W - w) / 2;
   const y = (VIEW_H - h) / 2;
+
   ctx.fillStyle = 'rgba(10, 7, 5, 0.78)';
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = '#d9ab63';
   ctx.lineWidth = 2;
   ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+
+  // Brass corner brackets.
   ctx.fillStyle = '#d9ab63';
-  [0, 1, 2, 3].forEach((i) => {
-    const s = 14;
-    const cx = i % 2 === 0 ? x + 8 : x + w - 8 - s;
-    const cy = i < 2 ? y + 8 : y + h - 8 - s;
-    ctx.fillRect(cx, cy, s, 2);
-    ctx.fillRect(cx, cy, 2, s);
-  });
+  const size = 14;
+  for (let corner = 0; corner < 4; corner++) {
+    const cx = corner % 2 === 0 ? x + 8 : x + w - 8 - size;
+    const cy = corner < 2 ? y + 8 : y + h - 8 - size;
+    ctx.fillRect(cx, cy, size, 2);
+    ctx.fillRect(cx, cy, 2, size);
+  }
   return { x, y };
 }
 
@@ -32,13 +34,13 @@ function centre(ctx, text, y, size, colour = '#f0dcbc', weight = '') {
   ctx.fillText(text, VIEW_W / 2, y);
 }
 
-function rule(ctx, y, width = 300) {
+function divider(ctx, y, width = 300) {
   ctx.fillStyle = '#6b5638';
   ctx.fillRect(VIEW_W / 2 - width / 2, y, width, 1);
 }
 
 export function drawTitle(ctx, run) {
-  const { x, y } = board(ctx, 620, 404);
+  const { y } = card(ctx, 620, 404);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#d9ab63';
   ctx.font = `13px ${FONT}`;
@@ -46,33 +48,37 @@ export function drawTitle(ctx, run) {
   ctx.fillStyle = HERO_COLOUR;
   ctx.font = `bold 62px ${FONT}`;
   ctx.fillText('SANDCIPHER', VIEW_W / 2, y + 104);
-  rule(ctx, y + 124, 360);
+  divider(ctx, y + 124, 360);
+
   ctx.fillStyle = '#e7cfab';
   ctx.font = `17px ${FONT}`;
-  ['Ten pillars, ten oneicles, one run.', 'Dig glyphs, spell words, carry the oneicles home.', 'If the gate is open the sun pays you: keep its door bare.'].forEach((line, i) => {
-    ctx.fillText(line, VIEW_W / 2, y + 160 + i * 26);
-  });
+  [
+    'Ten pillars, ten oneicles, one run.',
+    'Dig glyphs, spell words, carry the oneicles home.',
+    'If the gate is open the sun pays you: keep its door bare.',
+  ].forEach((line, i) => ctx.fillText(line, VIEW_W / 2, y + 160 + i * 26));
+
   ctx.fillStyle = '#a08a6a';
   ctx.font = `14px ${FONT}`;
   ctx.fillText('left click reads a glyph · SPACE forges a word', VIEW_W / 2, y + 250);
   ctx.fillText('right click spirals a block · a oneicle buys two turns', VIEW_W / 2, y + 274);
   ctx.fillText('the dusk bites two head blocks every three seconds', VIEW_W / 2, y + 298);
-  rule(ctx, y + 320, 360);
+  divider(ctx, y + 320, 360);
+
   ctx.fillStyle = HERO_COLOUR;
   ctx.font = `bold 20px ${FONT}`;
   ctx.fillText('click or press SPACE to open the spire', VIEW_W / 2, y + 352);
   if (run.best > 0) centre(ctx, `best score ${run.best}`, y + 384, 14, '#a08a6a');
-  void x;
 }
 
 export function drawPause(ctx) {
-  board(ctx, 420, 200);
+  card(ctx, 420, 200);
   centre(ctx, 'the spire waits', VIEW_H / 2 - 12, 34, HERO_COLOUR, 'bold');
   centre(ctx, 'press P or SPACE to go on', VIEW_H / 2 + 32, 16, '#e7cfab');
 }
 
 export function drawWin(ctx, run) {
-  const y = board(ctx, 560, 300).y;
+  const { y } = card(ctx, 560, 300);
   centre(ctx, 'the ring is wound', y + 64, 40, HERO_COLOUR, 'bold');
   centre(ctx, `every oneicle came home in ${Math.floor(run.time / 60)}:${String(Math.floor(run.time % 60)).padStart(2, '0')}`, y + 104, 17);
   centre(ctx, `score ${run.score}   ·   glyphs read ${run.runed}   ·   blocks spent ${run.spent}`, y + 136, 16, '#e7cfab');
@@ -81,7 +87,7 @@ export function drawWin(ctx, run) {
 }
 
 export function drawLost(ctx, run) {
-  const y = board(ctx, 560, 300).y;
+  const { y } = card(ctx, 560, 300);
   centre(ctx, 'the walker is out', y + 64, 40, '#e07b5a', 'bold');
   centre(ctx, run.walker.why, y + 104, 17);
   centre(ctx, `${run.goals.total - run.goals.remaining} of ${run.goals.total} oneicles home · ${run.runed} glyphs read`, y + 136, 16, '#e7cfab');
@@ -95,33 +101,30 @@ export function drawCard(ctx, run) {
   else if (run.mode === MODE_LOST) drawLost(ctx, run);
 }
 
-// The takes: a seed, the hero column, the runes already in the column (one digit a glyph) and the blocks
-// mined or placed at a stage cell. The oneicles skipped are already home, so a shot is mid-run.
-
-const CELLS = (text) =>
-  (text ?? '')
+// Parse the take's "x:y,x:y" cell list.
+function cells(text) {
+  return (text ?? '')
     .split(',')
     .filter((pair) => /^\d+:\d+$/.test(pair))
     .map((pair) => pair.split(':').map(Number));
+}
 
+// Replay a take on the run: seed, hero, runes, dug cells, placed cells, then stand the walker on the
+// hero's head and settle it. The take never steps outside the grid.
 export function stageShot(run, take) {
-  const mark = (take.runes ?? '').split('').filter((d) => /^\d$/.test(d));
+  const runes = (take.runes ?? '').split('').filter((digit) => /^\d$/.test(digit));
   run.begin(take.seed, take.hero);
 
-  function reach(x, y) {
-    // A cell the take names and the shaft actually has, so a take never walks off its own grid.
-    if (!run.world.inBounds(x, y)) return false;
-    return true;
-  }
+  const inside = (x, y) => run.world.inBounds(x, y);
 
-  // The oneicles are home here: a shot never opens on the three seconds the first one takes.
+  // The shot opens with seven oneicles already home, so it reads as a run in progress.
   run.goals.skip(7);
 
-  for (const d of mark) run.spells.write(Number(d));
-  for (const [x, y] of CELLS(take.digs)) if (reach(x, y) && run.world.canCut(x, y)) run.dig(x, y);
-  for (const [x, y] of CELLS(take.places)) if (reach(x, y) && run.world.canBind(x, y)) run.bind(x, y);
-  // A take walks its hero to the head of its own pillar and settles the landing there, so every shot shows
-  // the walker on the place it is fighting for, never at the cracked floor.
+  for (const digit of runes) run.spells.write(Number(digit));
+  for (const [x, y] of cells(take.digs)) if (inside(x, y) && run.world.canCut(x, y)) run.dig(x, y);
+  for (const [x, y] of cells(take.places)) if (inside(x, y) && run.world.canBind(x, y)) run.bind(x, y);
+
+  // The walker stands where the shot is fighting: above the hero's head, with the gate there.
   run.walker.y = run.world.topRow[take.hero] - 1;
   run.walker.ground = true;
   run.goals.gate.door = run.walker.y;
@@ -147,4 +150,3 @@ export function titleShot(run, seed) {
 }
 
 export const SHOT_MODE = MODE_RUN;
-

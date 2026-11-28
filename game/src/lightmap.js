@@ -1,6 +1,6 @@
-// What the sky tells you: open sky is bright, a cell under anything falls into the dark, and a shard
-// lights its own cell. The ladder is baked into an offscreen sheet once a frame, so a wall of a hundred
-// cells costs a single image.
+// Light in one tiny sheet: open sky is unshaded, a cell buried under anything is darkened by how far
+// it sits below the nearest lit cell, a oneicle glows a little, and the walker carries a small lamp.
+// The sheet is baked once a frame and scaled over the stage in a single draw.
 import { LIGHT_CAP, LIGHT_LAMP, SHARD } from './config.js';
 
 const DARKEST = 0.6;
@@ -11,41 +11,41 @@ export function createLightMap(cols, rows) {
   sheet.height = rows;
   const ctx = sheet.getContext('2d');
 
-  // Level 0 is open sky and level cap is the darkest; only the dark is painted.
   function bake(world, walker) {
     const lit = world.litMap() ?? [];
-    const pockets = true;
     ctx.clearRect(0, 0, cols, rows);
+
     for (let x = 0; x < cols; x++) {
       for (let y = 0; y < rows; y++) {
         let level = 0;
         if (!lit[x] || !lit[x][y]) {
-          // How deep under the open air the cell sits, counted up its own column.
-          let depth = 0;
+          // Count the rows between this cell and the nearest lit cell above it.
+          let buried = 0;
           for (let row = y - 1; row >= 0; row--) {
             if (lit[x] && lit[x][row]) break;
-            depth += 1;
+            buried += 1;
           }
-          level = Math.min(LIGHT_CAP, 1 + Math.floor(depth / 9));
+          level = Math.min(LIGHT_CAP, 1 + Math.floor(buried / 9));
         }
-        if (level > 0) {
-          // A little light of its own, so a wall reads as the light-veined bed it is.
-          ctx.fillStyle = `rgba(255, 244, 214, ${0.2 * (1 - level / LIGHT_CAP)})`;
-          ctx.fillRect(x, y, 1, 1);
-          ctx.fillStyle = `rgba(9, 5, 3, ${(level / LIGHT_CAP) * DARKEST})`;
-          ctx.fillRect(x, y, 1, 1);
-        }
+        if (level <= 0) continue;
+        // A faint warm dust first, then the dark; together they keep a wall from going flat.
+        ctx.fillStyle = `rgba(255, 244, 214, ${0.2 * (1 - level / LIGHT_CAP)})`;
+        ctx.fillRect(x, y, 1, 1);
+        ctx.fillStyle = `rgba(9, 5, 3, ${(level / LIGHT_CAP) * DARKEST})`;
+        ctx.fillRect(x, y, 1, 1);
       }
     }
-    if (pockets) {
-      for (let x = 0; x < cols; x++) {
-        for (let y = 0; y < rows; y++) {
-          if (world.at(x, y) !== SHARD) continue;
-          ctx.fillStyle = 'rgba(255, 228, 160, 0.16)';
-          ctx.fillRect(x, y, 1, 1);
-        }
+
+    // Every oneicle lifts its own cell a touch.
+    for (let x = 0; x < cols; x++) {
+      for (let y = 0; y < rows; y++) {
+        if (world.at(x, y) !== SHARD) continue;
+        ctx.fillStyle = 'rgba(255, 228, 160, 0.16)';
+        ctx.fillRect(x, y, 1, 1);
       }
     }
+
+    // The walker's lamp reaches two cells out.
     if (walker && !walker.dead) {
       for (let dx = -2; dx <= 2; dx++) {
         for (let dy = -1; dy <= 2; dy++) {

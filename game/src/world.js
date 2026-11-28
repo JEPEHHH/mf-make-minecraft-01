@@ -1,28 +1,35 @@
-// The pillar, one column at a time. Every column is a drilled shaft of its own: the cracked bed rows,
-// two packed kind rows under the ground, the ground glyph on top, and above it the sky with the shard's
-// pillar and the ceiling slab. A bite takes a block off the open top, one glyph a dusk, and leaves a scar
-// behind, so a column is only ever lost from the outside in.
-import { BEDROCK, BLANK, CEIL_ROW, COLS, FLOOR_ROWS, GLYPH, GRAVE_TURNS, GRIND_LIMIT, POCKET_MAX, POCKET_MIN, ROWS, SCAR_GRACE, SHARD } from './config.js';
+// The spire, column by column. Each column starts as a packed shaft: the bedrock bed, two support
+// blocks, a foot block, and high above it the floating sky stack that ends in a oneicle. The carve
+// then cuts every column back to a four-block grave, so the head is always worth spiralling and the
+// dusk always has a top to take.
+import {
+  BEDROCK, BLANK, CEIL_ROW, COLS, FLOOR_ROWS, GLYPH, GRAVE_TURNS, GRIND_LIMIT,
+  POCKET_MAX, POCKET_MIN, ROWS, SCAR_GRACE, SHARD,
+} from './config.js';
 import { hash3, mulberry32, pick, span } from './rng.js';
 
 const KINDS = ['slate', 'ash', 'clay'];
-const SKY_THINGS = [BLANK, GLYPH, SHARD];
-const BED = 1;
+const OPEN_CELLS = [BLANK, GLYPH, SHARD];
+const OUTSIDE = 1;
 
-// A column's support rows: another kind under its foot kind, then the bed below.
-function supportsFor(footKinds, x, random) {
-  const near = footKinds[x];
-  const tries = [];
-  for (let i = 0; i < 8 && tries.length < 2; i++) {
+// Two supports under a foot, never the kinds immediately beside it, so a column reads as layered rock.
+function pickSupports(footKinds, x, random) {
+  const foot = footKinds[x];
+  const chosen = [];
+  for (let attempt = 0; attempt < 8 && chosen.length < 2; attempt++) {
     const kind = pick(KINDS, random);
-    if (kind !== near && !tries.includes(kind)) tries.push(kind);
+    if (kind !== foot && !chosen.includes(kind)) chosen.push(kind);
   }
-  while (tries.length < 2) tries.push(KINDS[(KINDS.indexOf(near) + tries.length + 1) % 3]);
-  return tries;
+  while (chosen.length < 2) {
+    const next = KINDS[(KINDS.indexOf(foot) + chosen.length + 1) % 3];
+    chosen.push(next);
+  }
+  return chosen;
 }
 
 export function createWorld(seed) {
   const random = mulberry32(seed);
+
   const topRow = new Array(COLS).fill(0);
   const groundRow = new Array(COLS).fill(0);
   const shardRow = new Array(COLS).fill(0);
@@ -37,27 +44,28 @@ export function createWorld(seed) {
   for (let x = 0; x < COLS; x++) {
     topRow[x] = span(random, 15, 18);
     groundRow[x] = topRow[x] + span(random, 12, 14);
-    supports[x] = supportsFor(footKinds, x, random);
+    supports[x] = pickSupports(footKinds, x, random);
     glyphs[x] = new Array(ROWS).fill(0);
     grid[x] = new Array(ROWS).fill(BLANK);
-    for (let y = 0; y < FLOOR_ROWS; y++) grid[x][ROWS - 1 - y] = BEDROCK;
+
+    for (let row = 0; row < FLOOR_ROWS; row++) grid[x][ROWS - 1 - row] = BEDROCK;
+
     grid[x][groundRow[x]] = footKinds[x];
     grid[x][groundRow[x] + 1] = supports[x][0];
     grid[x][groundRow[x] + 2] = supports[x][1];
-    // Only the pack row under the sky is cut: a pillar keeps its foot and both supports.
-    // The sky: a little pillar of glyphs with the shard in its last cell.
-    const foot = topRow[x] + span(random, 4, 6);
-    const tall = span(random, 2, 3);
-    for (let i = 0; i < tall; i++) {
-      grid[x][foot + i] = GLYPH;
-      glyphs[x][foot + i] = Math.floor(random() * 8);
+
+    // The sky stack: a couple of glyphs with the column's oneicle sitting under them.
+    const stackFoot = topRow[x] + span(random, 4, 6);
+    const stackTall = span(random, 2, 3);
+    for (let i = 0; i < stackTall; i++) {
+      grid[x][stackFoot + i] = GLYPH;
+      glyphs[x][stackFoot + i] = Math.floor(random() * 8);
     }
-    shardRow[x] = foot + tall;
+    shardRow[x] = stackFoot + stackTall;
     grid[x][shardRow[x]] = SHARD;
   }
 
-  // Every pillar is carved down to a grave of four turns: the sky stack above it is a cut, so a head is
-  // always four blocks over rock and a column is worth spiralling.
+  // Cut every shaft back to its grave: everything above the foot and its two supports goes.
   for (let x = 0; x < COLS; x++) {
     const grave = groundRow[x] - GRAVE_TURNS + 1;
     for (let y = grave; y < ROWS - FLOOR_ROWS; y++) {
@@ -68,7 +76,8 @@ export function createWorld(seed) {
 
   const inBounds = (x, y) => x >= 0 && x < COLS && y >= 0 && y < ROWS;
 
-  const at = (x, y) => (inBounds(x, y) ? grid[x][y] : BED);
+  // Reading outside the grid returns solid bed, so callers can ask about a step without a bounds test.
+  const at = (x, y) => (inBounds(x, y) ? grid[x][y] : OUTSIDE);
 
   const glyphAt = (x, y) => (inBounds(x, y) ? glyphs[x][y] : 0);
 
@@ -78,15 +87,17 @@ export function createWorld(seed) {
     glyphs[x][y] = glyph;
   }
 
-  // True when nothing solid sits between the cell and the ceiling slab.
+  const openCell = (x, y) => OPEN_CELLS.includes(grid[x][y]);
+
+  // Is there an unbroken run of sky from the ceiling down to this cell?
   function clearedAbove(x, y) {
     for (let row = y - 1; row > CEIL_ROW; row--) {
-      if (!SKY_THINGS.includes(grid[x][row])) return false;
+      if (!openCell(x, row)) return false;
     }
     return true;
   }
 
-  // The sky and what it reaches: the light the paint shades from.
+  // The light ladder's source: a column with a chasm under it has no sky at all.
   function litMap() {
     const lit = [];
     for (let x = 0; x < COLS; x++) {
@@ -94,7 +105,7 @@ export function createWorld(seed) {
       let open = !chasms[x];
       for (let y = CEIL_ROW + 1; y < ROWS; y++) {
         lit[x][y] = open;
-        if (!SKY_THINGS.includes(grid[x][y])) open = false;
+        if (!openCell(x, y)) open = false;
       }
     }
     return lit;
@@ -103,7 +114,7 @@ export function createWorld(seed) {
   function skyAbove(x, y) {
     if (chasms[x]) return false;
     for (let row = CEIL_ROW + 1; row < y; row++) {
-      if (!SKY_THINGS.includes(grid[x][row])) return false;
+      if (!openCell(x, row)) return false;
     }
     return true;
   }
@@ -111,12 +122,12 @@ export function createWorld(seed) {
   function openBelow(x, y) {
     for (let row = y + 1; row < ROWS; row++) {
       if (grid[x][row] === BLANK) continue;
-      return SKY_THINGS.includes(grid[x][row]);
+      return openCell(x, row);
     }
     return false;
   }
 
-  // A glyph takes hold in a lit cell only: sky down to it, air or the bed under it.
+  // A glyph can only take hold in the open light: sky above it and air or bed beneath it.
   function canBind(x, y) {
     if (!inBounds(x, y) || y <= CEIL_ROW || y >= ROWS - FLOOR_ROWS) return false;
     if (grid[x][y] !== BLANK) return false;
@@ -128,8 +139,8 @@ export function createWorld(seed) {
     return kind !== BLANK && kind !== BEDROCK && !chasms[x];
   }
 
-  // The dusk bites this column: the top standing block comes off, scar after scar, then the column falls.
-  // A column only ever gives what stands over its grave, so the grave's own blocks are never taken.
+  // The dusk takes the highest solid body block in a column; once that is down at the grave the
+  // column is scarred through and falls into the void. Sky glyphs and oneicles are never bitten.
   function bite(x) {
     if (!ground[x]) return 'lost';
     if (chasms[x]) return 'scared';
@@ -153,11 +164,12 @@ export function createWorld(seed) {
     return 'none';
   }
 
+  // A scarred column becomes a chasm: only the bedrock bed stays.
   function scar(x) {
     chasms[x] = true;
     ground[x] = false;
     for (let y = 0; y < ROWS; y++) {
-      grid[x][y] = grid[x][y] === BED ? BED : BLANK;
+      grid[x][y] = grid[x][y] === OUTSIDE ? OUTSIDE : BLANK;
       glyphs[x][y] = 0;
     }
   }

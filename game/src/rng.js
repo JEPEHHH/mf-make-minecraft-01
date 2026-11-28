@@ -1,11 +1,12 @@
-// Deterministic quiet: one seeded stream for the world and one stable integer hash for the little
-// per-tile variation the paint needs, so nothing in the game ever calls Math.random.
+// Randomness in Sandcipher is seeded and repeatable: one stream builds the world, and one integer
+// hash adds the small per-cell variation the paint wants. Math.random is never needed for the shape
+// of the spire.
 
 export function mulberry32(seed) {
-  let a = seed >>> 0;
+  let state = seed >>> 0;
   return function next() {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;

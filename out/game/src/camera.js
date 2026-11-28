@@ -1,6 +1,6 @@
-// The camera is fixed: no side scroll, the whole pillar width sits in the window and only the shafts
-// scroll up and down. Ten columns of 30 px make a 330 px stage; the last column keeps a little room on
-// its right, so every stage x converts straight back to a cell.
+// There is no scrolling camera: the whole spire fits in the window, and the only movement is the
+// stage's vertical lift as the shaft is dug. A stage coordinate maps straight back to a cell, with a
+// fixed left gutter and one tile per column.
 import { TILE } from './config.js';
 
 export const GUTTER = 300;

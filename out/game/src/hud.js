@@ -1,6 +1,6 @@
-// The numbers on the stage: oneicles home, the day clock, the score at the top right, the runebook down
-// the right side and the two lines of help along the bottom. Paper panels on dark card, so the HUD is
-// part of the look and never a sticker.
+// The HUD: oneicles home and the day clock on the left, the score on the right, the runebook down the
+// right side, and two lines of control help at the bottom. Panels are dark parchment with a thin
+// brass edge, so the HUD belongs to the spire rather than sitting on top of it.
 import { HERO_COLOUR, VIEW_H, VIEW_W } from './config.js';
 import { drawRunebook } from './runebook.js';
 
@@ -24,7 +24,7 @@ export function drawHud(ctx, run) {
   ctx.save();
   ctx.textAlign = 'left';
 
-  // Oneicles home, the score and the day clock, top left.
+  // How many oneicles are home, with one square of light per pillar, and the daylight bar.
   panel(ctx, 18, 16, 250, 108, '#d9ab63');
   ctx.fillStyle = DIM;
   ctx.font = `13px ${FONT}`;
@@ -46,7 +46,7 @@ export function drawHud(ctx, run) {
   ctx.font = `12px ${FONT}`;
   ctx.fillText(sun > 0.4 ? 'daylight, heads grind at dusk' : 'dusk, two heads fall', 30, 129);
 
-  // The score, top right, over the runebook.
+  // The score, above the runebook.
   panel(ctx, VIEW_W - 196, 16, 174, 76, HERO_COLOUR);
   ctx.fillStyle = DIM;
   ctx.font = `13px ${FONT}`;
@@ -57,7 +57,7 @@ export function drawHud(ctx, run) {
 
   drawRunebook(ctx, run);
 
-  // What is in hand and what the two clicks do, bottom left.
+  // What is held, and what the two mouse buttons do.
   panel(ctx, 18, VIEW_H - 76, 340, 56, w.carry ? HERO_COLOUR : '#a08a6a');
   ctx.fillStyle = w.carry ? HERO_COLOUR : INK;
   ctx.font = `15px ${FONT}`;
@@ -66,6 +66,7 @@ export function drawHud(ctx, run) {
   ctx.fillText('A / D step, SPACE leaps a chasm, right click spirals', 32, VIEW_H - 28);
   ctx.restore();
 
+  // The last thing that happened, in a strip above the help.
   if (run.lineT > 0 && run.line) {
     ctx.save();
     ctx.textAlign = 'center';

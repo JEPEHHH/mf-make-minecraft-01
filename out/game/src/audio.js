@@ -1,12 +1,13 @@
-// The sound kit: every sound is an oscillator or a burst of noise, so the game ships no audio file. The
-// context opens on the first real key or click, and a staged screenshot drops every sound.
+// All of the spire's sound is synthesized: short tones and noise bursts from the Web Audio API, so the
+// game carries no audio files. The context opens on the first real key or click; staged screenshots
+// silence it.
 let ctx = null;
 let muted = false;
 
 export function openAudio() {
   if (ctx === null) {
-    const Ctor = window.AudioContext || window.webkitAudioContext;
-    if (Ctor) ctx = new Ctor();
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (Audio) ctx = new Audio();
   }
   if (ctx && ctx.state === 'suspended') ctx.resume();
 }
@@ -58,10 +59,10 @@ export const sound = {
     tone(880, 0.08, 'sine');
     tone(1330, 0.16, 'sine');
   },
-  home: () => [523, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'sine'), i * 80)),
+  home: () => [523, 784, 1046].forEach((freq, i) => setTimeout(() => tone(freq, 0.16, 'sine'), i * 80)),
   bite: () => burst(0.3, 0.07),
   fall: () => tone(220, 0.4, 'sawtooth', 0.06, -180),
   gate: () => tone(680, 0.18, 'triangle', 0.05, -320),
   leap: () => burst(0.1, 0.05),
-  win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'triangle', 0.06), i * 130)),
+  win: () => [523, 659, 784, 1046].forEach((freq, i) => setTimeout(() => tone(freq, 0.3, 'triangle', 0.06), i * 130)),
 };

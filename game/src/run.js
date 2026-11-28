@@ -1,13 +1,13 @@
-// The run: the pillar, the walker, the rune column, the clock and the spells that bend each of them. A
-// scene sits behind every card, so a screenshot of any of them is a real frame of the game and never a mock.
-// Everything is seeded: the same seed and the same moves make the same picture.
+// The run: world, walker, runebook, gate and clock joined into one playable scene. Every rule the
+// spire bends lives here: glyphs that only hold in the light, words read from a stack, oneicles that
+// come home only through the hero's bare head, and a dusk that keeps taking the tops.
 import {
-  BEST_KEY, BLANK, CARRIED_TIME, CEIL_ROW, CHASM_HP, COLS, DAY_SECONDS, DUSK_SECONDS, GLYPH, GLYPHS_PER_TURN,
-  MAX_RUNES, ROWS, RUNE_TIME, SHARD, SLY_EVERY, SPELL_WINDOW, STEP,
+  BEST_KEY, BLANK, CARRIED_TIME, CEIL_ROW, CHASM_HP, COLS, DAY_SECONDS, DUSK_SECONDS, GLYPH,
+  GLYPHS_PER_TURN, MAX_RUNES, ROWS, RUNE_TIME, SHARD, SLY_EVERY, SPELL_WINDOW, STEP,
 } from './config.js';
 import { createWalker } from './player.js';
 import { createSpells } from './spells.js';
-import { createCamera, GUTTER } from './camera.js';
+import { createCamera } from './camera.js';
 import { createGoals } from './goals.js';
 import { sound } from './audio.js';
 import { createWorld } from './world.js';
@@ -18,8 +18,7 @@ export const MODE_PAUSE = 'pause';
 export const MODE_WIN = 'win';
 export const MODE_LOST = 'lost';
 
-// The hero's three pillar kinds each write their own colour, so a player's own glyphs never read as the
-// pillar's.
+// The glyph a player writes on the hero's pillar is always the hero kind's own pigment.
 const HERO_GLYPH = { slate: 7, ash: 5, clay: 6 };
 
 export function createRun(seed) {
@@ -51,16 +50,18 @@ export function createRun(seed) {
     lastWord: null,
   };
 
-  function freshWorld(worldSeed, hero) {
+  function makeWorld(worldSeed, hero) {
     run.world = createWorld(worldSeed);
     run.hero = hero;
-    const base = run.world.canBind;
-    // A glyph takes hold under the sky, and never in a cell something still hangs under.
-    run.world.canBind = (x, y) => base(x, y) && run.world.clearedAbove(x, y);
-    const walker = createWalker(hero);
-    run.walker = walker.walker;
-    run.mover = walker;
-    walker.relink(run.world);
+    const bindable = run.world.canBind;
+    // A glyph only holds in the open light, and never under an overhang.
+    run.world.canBind = (x, y) => bindable(x, y) && run.world.clearedAbove(x, y);
+
+    const mover = createWalker(hero);
+    run.walker = mover.walker;
+    run.mover = mover;
+    mover.relink(run.world);
+
     run.spells = createSpells(() => run.tick);
     run.goals = createGoals(run.world, hero);
     run.cam = createCamera();
@@ -75,20 +76,17 @@ export function createRun(seed) {
     run.lineT = 1.7;
   }
 
-  // The first standing cell of a column: what a spiral would take.
-  function headOf(column) {
+  // The first solid cell above a column's rock: what a spiral would take.
+  function topOf(column) {
     for (let y = CEIL_ROW + 1; y < ROWS; y++) {
       if (run.world.at(column, y) !== BLANK) return y;
     }
     return ROWS - 2;
   }
 
-  function runeCount() {
-    return run.spells.list().length;
-  }
+  const runeCount = () => run.spells.list().length;
 
-  // A run starts here: a fresh seeded world, the walker on the head of the hero pillar carrying its own
-  // oneicle, and the gate open because that cell is the gate's own.
+  // Start a run: seeded world, walker on its own head carrying its own oneicle, gate on the head.
   run.begin = function begin(worldSeed, hero) {
     run.seed = worldSeed;
     run.time = 0;
@@ -103,7 +101,8 @@ export function createRun(seed) {
     run.line = '';
     run.lineT = 0;
     run.swing = 9;
-    freshWorld(worldSeed, hero ?? worldSeed % COLS);
+
+    makeWorld(worldSeed, hero ?? worldSeed % COLS);
     run.walker.hp = CHASM_HP;
     run.walker.y = run.world.groundRow[run.hero] - 1;
     run.walker.carry = true;
@@ -111,20 +110,22 @@ export function createRun(seed) {
     run.world.set(run.hero, run.world.shardRow[run.hero], BLANK);
     run.goals.gate.door = run.walker.y;
     run.mode = MODE_RUN;
-    tride();
+    deliver();
   };
 
-  // The title scene: the same world, the walker at its head, no run in it.
+  // The title scene: the same spire with no run going on.
   run.toTitle = function toTitle(worldSeed) {
-    freshWorld(worldSeed, worldSeed % COLS);
+    makeWorld(worldSeed, worldSeed % COLS);
     run.mode = MODE_TITLE;
   };
 
-  // The words of the cards, for a keyboard start, a restart and a pause.
+  // A keyboard start, restart or unpause.
   run.confirm = function confirm() {
-    if (run.mode === MODE_TITLE) run.begin((run.seed * 7 + 13) >>> 0);
-    else if (run.mode === MODE_WIN || run.mode === MODE_LOST) run.begin((run.seed * 7 + 13) >>> 0);
-    else if (run.mode === MODE_PAUSE) run.mode = MODE_RUN;
+    if (run.mode === MODE_TITLE || run.mode === MODE_WIN || run.mode === MODE_LOST) {
+      run.begin((run.seed * 7 + 13) >>> 0);
+    } else if (run.mode === MODE_PAUSE) {
+      run.mode = MODE_RUN;
+    }
   };
 
   run.readBest = function readBest() {
@@ -136,30 +137,19 @@ export function createRun(seed) {
   };
   run.readBest();
 
-  // The gate is the head of the hero pillar. A oneicle brought there is home the moment the walker stands in
-  // it empty-handed and does not pick the oneicle back up.
-  function tride() {
+  // Pay the gate if the walker is standing in it, empty-handed, with an empty runebook.
+  function deliver() {
     if (run.mode !== MODE_RUN || run.walker.dead) return false;
     if (run.walker.x !== run.hero || run.walker.y !== run.goals.door()) return false;
     if (run.walker.carry || runeCount() > 0) return false;
-    if (!run.goals.pay(run.walker)) {
-      // Nothing to hand in: say why only where there is a oneicle to find.
-      if (run.goals.remaining > 0 && !run.goals.gateOpen()) say('a block sits in the gate: lift it out');
-      sound.gate();
-      return false;
-    }
-    sound.home();
-    run.line = '';
-    if (run.goals.remaining <= 0) {
-      finish('win');
-      return true;
-    }
-    say('oneicle home, the sun comes back up');
-    run.night = 0;
-    return true;
+    const open = run.goals.gateOpen();
+    const paid = run.goals.pay(run.walker);
+    if (!paid && run.goals.remaining > 0 && !open) say('a block sits in the gate: lift it out');
+    return paid;
   }
 
-  function bind(x, y) {
+  // Write a fresh glyph into a cell. The world's own check has already decided it is allowed.
+  function writeGlyph(x, y) {
     const glyph = Math.floor(Math.random() * 8);
     run.world.set(x, y, GLYPH, glyph);
     run.sway = 0.07;
@@ -167,22 +157,19 @@ export function createRun(seed) {
     return glyph;
   }
 
-  // The oneicle is always painted in the hero's own colour.
-  const bindBase = bind;
-  bind = function bindOnHero(x, y) {
-    const glyph = bindBase(x, y);
+  run.bind = function bindOnHero(x, y) {
+    const glyph = writeGlyph(x, y);
     if (x === run.hero) run.world.glyphs[x][y] = HERO_GLYPH[run.heroKind];
     return glyph;
   };
-  run.bind = bind;
 
-  // Left click: a glyph tile is read into the rune column, a oneicle is picked up, a free cell gets a glyph,
-  // a body block is built on, and anything under the sky with nothing to build on is broken.
+  // The left button: read a glyph, pick up a oneicle, place a glyph, or break the block clicked.
   run.attack = function attack(cell) {
     if (run.mode !== MODE_RUN || run.walker.dead) return;
     run.swing = 0;
     const { x, y } = cell;
     if (!run.world.inBounds(x, y) || y <= CEIL_ROW) return;
+
     const kind = run.world.at(x, y);
     if (kind === GLYPH) {
       run.spells.write(run.world.glyphAt(x, y));
@@ -196,7 +183,7 @@ export function createRun(seed) {
       run.carryClock = CARRIED_TIME;
       say('the oneicle is in hand: carry it home through the gate');
       sound.shard();
-      // A picked oneicle leaves a hole; the walker drops one cell and lands on the next block down.
+      // Taking a oneicle out from under the walker leaves a hole to drop through.
       if (run.walker.x === x && run.walker.y + 1 === y) {
         run.walker.y += 1;
         run.walker.ground = false;
@@ -204,31 +191,32 @@ export function createRun(seed) {
       return;
     }
     if (kind === BLANK) {
-      const free = x === run.hero || run.world.canBind(x, y);
-      if (!free) {
+      const allowed = x === run.hero || run.world.canBind(x, y);
+      if (!allowed) {
         say('a glyph only holds in the light of the sky');
         sound.refuse();
         return;
       }
-      bind(x, y);
+      run.bind(x, y);
       sound.bind();
       return;
     }
     if (run.world.at(x, y - 1) === BLANK) {
-      bind(x, y - 1);
+      run.bind(x, y - 1);
       sound.bind();
       return;
     }
     dig(x, y);
   };
 
-  // Breaking a block drops whatever stood on it, unless that is the walker itself.
+  // Break a block. Whatever stood on it comes down too; the walker is not a block and is not crushed.
   function dig(x, y) {
     const onHead = run.walker.x === x && run.walker.y - 1 === y;
     run.world.set(x, y, BLANK);
     const above = run.world.at(x, y - 1);
     if (above === GLYPH) dig(x, y - 1);
     else if (above === SHARD) run.world.set(x, y - 1, BLANK);
+
     if (run.walker.x === x && run.walker.y + 1 === y) run.mover.release();
     else if (onHead) run.walker.carry = false;
     sound.bite();
@@ -236,8 +224,8 @@ export function createRun(seed) {
 
   run.dig = dig;
 
-  // Right click: the spiral. One block comes off a column's head, a oneicle on a head comes with it, and a
-  // spiral is free of glyph cost.
+  // The right button: spiral one block off a column's head. A oneicle on that head comes with it; a
+  // glyph blocks the spiral until it has been read.
   run.spiral = function spiral(cell) {
     if (run.mode !== MODE_RUN || run.walker.dead) return;
     run.swing = 0;
@@ -246,7 +234,8 @@ export function createRun(seed) {
       sound.refuse();
       return;
     }
-    const head = headOf(cell.x);
+
+    const head = topOf(cell.x);
     const kind = run.world.at(cell.x, head);
     if (kind === GLYPH) {
       say('a glyph in the way: read it first');
@@ -268,7 +257,7 @@ export function createRun(seed) {
     say(`spiral: the head of pillar ${cell.x + 1} comes off`);
   };
 
-  // Space: cast the word on the head of the rune column, or fizzle the whole column away.
+  // The word under the runebook's head, or a fizzle.
   run.press = function press() {
     if (run.mode !== MODE_RUN) return;
     run.spells.prune();
@@ -297,11 +286,11 @@ export function createRun(seed) {
     const w = run.walker;
     switch (spell.id) {
       case 'breach': {
-        // Open the pillar beside the walker, on the side it faces, else on the other.
-        const side = w.x + w.facing;
-        for (const column of [side, w.x - w.facing]) {
+        // Open the pillar beside the walker, preferring the side it faces.
+        const facing = w.x + w.facing;
+        for (const column of [facing, w.x - w.facing]) {
           if (!run.world.inBounds(column, 0)) continue;
-          const head = headOf(column);
+          const head = topOf(column);
           if (run.world.at(column, head) === BLANK && run.world.at(column, head + 1) === BLANK) continue;
           dig(column, head);
           break;
@@ -309,8 +298,7 @@ export function createRun(seed) {
         break;
       }
       case 'mend': {
-        // Lift every glyph and oneicle back out of the hero pillar above the gate, top of the pile first,
-        // and leave the gate's own cell clear: the pillar comes back as it stood.
+        // Lift glyphs and oneicles out of the hero's pile, top first, leaving the gate cell clear.
         const door = run.goals.door();
         for (let y = ROWS - 2; y > door; y--) {
           const kind = run.world.at(run.hero, y);
@@ -332,11 +320,12 @@ export function createRun(seed) {
             run.world.set(w.x, y, BLANK);
             run.carryClock = CARRIED_TIME;
             w.carry = true;
-          } else if (run.world.canCut(w.x, y)) run.world.set(w.x, y, BLANK);
+          } else if (run.world.canCut(w.x, y)) {
+            run.world.set(w.x, y, BLANK);
+          }
         }
         break;
       case 'plank':
-        // A plank laid under the walker now, and the walker carries it up: it may not move until it is set.
         run.world.set(w.x, w.y + 1, run.world.footKinds[w.x]);
         w.carry = true;
         w.ground = true;
@@ -347,7 +336,7 @@ export function createRun(seed) {
         break;
       case 'blaze':
         run.world.scar(w.x);
-        tride();
+        deliver();
         break;
       case 'quench': {
         if (!run.world.chasms[w.x]) {
@@ -357,7 +346,7 @@ export function createRun(seed) {
         run.world.chasms[w.x] = false;
         run.world.ground[w.x] = true;
         run.world.biteCount[w.x] = 0;
-        const bed = headOf(w.x);
+        const bed = topOf(w.x);
         run.world.set(w.x, bed, run.world.footKinds[w.x]);
         w.y = Math.max(CEIL_ROW + 1, bed - 1);
         w.ground = true;
@@ -368,26 +357,27 @@ export function createRun(seed) {
     }
   }
 
-  // A landing settles what the walker stands on: anything but a oneicle under it is a floor.
+  // Landing solidifies what is under the walker.
   run.settle = function settle() {
     if (run.mode !== MODE_RUN || run.walker.dead) return;
     const w = run.walker;
     if (!w.ground || w.leap) return;
     const under = w.y + 1;
-    const underKind = under < ROWS ? run.world.at(w.x, under) : BLANK;
-    if (underKind === BLANK || underKind === GLYPH) run.world.set(w.x, under, run.world.footKinds[w.x]);
+    const kind = under < ROWS ? run.world.at(w.x, under) : BLANK;
+    if (kind === BLANK || kind === GLYPH) run.world.set(w.x, under, run.world.footKinds[w.x]);
   };
 
-  // The clock: the dusk bites two pillars a dusk, the daybreak puts the sun back up.
+  // The day clock. Every dusk takes the top of two different pillars.
   function clock(dt) {
     run.time += dt;
     run.night = Math.min(1, run.night + dt / DUSK_SECONDS);
     run.grind -= dt;
     if (run.grind > 0) return;
+
     run.grind = DUSK_SECONDS + DAY_SECONDS / 2;
     run.night = 0;
     sound.bite();
-    for (let i = 0; i < 2; i++) {
+    for (let bite = 0; bite < 2; bite++) {
       run.rune = (run.rune + 1) % COLS;
       const column = (run.rune * SLY_EVERY + 1) % COLS;
       const result = run.world.bite(column);
@@ -396,8 +386,8 @@ export function createRun(seed) {
     }
   }
 
-  // The mark under the walker: a chasm takes three blocks of the fall off it before it is out.
-  function mark() {
+  // The walker is in a chasm: the fall spends its mark.
+  function markFall() {
     run.walker.carry = false;
     run.walker.hp = CHASM_HP;
     say('into the chasm: three blocks of the fall until the mark runs out');
@@ -425,16 +415,20 @@ export function createRun(seed) {
   function step(dt) {
     run.tick += 1;
     if (run.mode !== MODE_RUN) return;
+
     if (run.walker.dead) {
       run.hurt = Math.min(1, run.hurt + dt / 0.45);
       if (run.hurt >= 1) finish('lost');
       return;
     }
+
     run.swing = Math.min(9, run.swing + dt);
     run.sway *= 0.9;
     if (run.lineT > 0) run.lineT -= dt;
+
     clock(dt);
     if (run.mode !== MODE_RUN) return;
+
     if (run.carryClock > 0) {
       run.carryClock -= dt;
       if (run.carryClock <= 0 && run.walker.carry) {
@@ -442,26 +436,27 @@ export function createRun(seed) {
         say('the block slipped out of your hands');
       }
     }
+
     run.spells.prune();
     const landed = run.mover.leapStep(run.world, dt);
-    if (landed !== null) tride();
-    const wasUp = run.walker.ground;
+    if (landed !== null) deliver();
+
+    const wasGrounded = run.walker.ground;
     run.mover.fall(run.world, dt);
-    // The walker never hang in the pillar: a drop that is not a leap is a hit on the mark.
-    const leftGround = wasUp && !run.walker.ground && !run.walker.dead && !run.walker.leap;
-    if (leftGround) {
+    // A drop that is not a leap is a hit on the chasm mark.
+    const dropped = wasGrounded && !run.walker.ground && !run.walker.dead && !run.walker.leap;
+    if (dropped) {
       run.walker.hp = (run.walker.hp ?? CHASM_HP) - 1;
-      mark();
+      markFall();
       if (run.walker.hp <= 0) run.mover.kill('the mark ran out under the fall');
       return;
     }
-    // Landing is a settle: a glyph under the walker turns to a block to stand on.
     run.settle();
   }
 
   run.step = step;
 
-  // The click path of the frame: a click on the field, and the title, pause and end cards.
+  // A click on the field, or on a card that can be dismissed.
   run.input = function input(act) {
     if (run.mode !== MODE_RUN && act.click === 1) {
       run.confirm();
@@ -472,8 +467,7 @@ export function createRun(seed) {
     if (act.click === 2) run.spiral(act.cell);
   };
 
-  // A walked step: one key press is one deliberate block, and so is the Space leap. A walker holding a
-  // block may still step while it has nothing under it to set the block on.
+  // One key press is one deliberate step. A walker holding a block cannot walk while grounded.
   run.walk = function walk(dir) {
     if (run.mode === MODE_PAUSE) run.mode = MODE_RUN;
     if (run.mode !== MODE_RUN || run.walker.dead || run.walker.leap) return;
@@ -483,9 +477,10 @@ export function createRun(seed) {
     }
     run.mover.step(run.world, dir);
     run.sway = 0.12;
-    tride();
+    deliver();
   };
 
+  // Space on the field: leap a chasm in front, or hop the pile ahead.
   run.jump = function jump() {
     if (run.mode !== MODE_RUN || run.walker.dead) return;
     const ahead = run.walker.x + run.walker.facing;
@@ -495,12 +490,11 @@ export function createRun(seed) {
       sound.leap();
       return;
     }
-    // Nothing to leap: the walker hops the one pile in front and steps over it.
-    const now = run.walker.y;
+    const before = run.walker.y;
     run.walker.carry = false;
     run.mover.step(run.world, run.walker.facing);
-    if (run.walker.y <= now) run.mover.land(0);
-    tride();
+    if (run.walker.y <= before) run.mover.land(0);
+    deliver();
   };
 
   run.setAim = function setAim(cell) {
@@ -508,7 +502,7 @@ export function createRun(seed) {
   };
   run.say = say;
 
-  // A key press of Space on the rune column: the press of the word, not a jump.
+  // Fire the head word without jumping: used by the runebook's own controls.
   run.use = function use() {
     if (run.mode !== MODE_RUN) return;
     run.press();

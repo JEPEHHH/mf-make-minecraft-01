@@ -1,6 +1,6 @@
-// The walker: one cell wide, standing on the head of a column and stepping onto a one-block rise.
-// A block that lands on its head is carried; a block taken from under it drops it. A walker with
-// nothing beneath it falls, and a fall from too high is the end of the run.
+// The walker is one cell wide. It stands on a column head, steps up onto a one-block rise, may carry a
+// block that lands on its head, and loses its footing when the block under it is taken. With nothing
+// below it falls, and a long enough fall ends the run.
 import { BEDROCK, BLANK, CEIL_ROW, FALL_LETHAL, GRAVITY, ROWS, WALK_SPEED } from './config.js';
 
 export function createWalker(hero) {
@@ -14,7 +14,7 @@ export function createWalker(hero) {
     walker.why = reason;
   }
 
-  // The head cell of a column is its highest blank cell.
+  // The highest blank cell of a column is its head.
   function topOf(world, x) {
     for (let y = ROWS - 1; y > CEIL_ROW; y--) {
       if (world.at(x, y) === BLANK) return y;
@@ -26,7 +26,7 @@ export function createWalker(hero) {
     walker,
     topOf,
 
-    // Put the walker on the hero's head at the start of a run, hands empty.
+    // Stand the walker on the hero's head, hands empty, at the start of a run.
     relink(world) {
       walker.x = hero;
       walker.y = topOf(world, hero);
@@ -38,24 +38,24 @@ export function createWalker(hero) {
       walker.ground = true;
     },
 
-    // Put down whatever is held without moving.
+    // Let go of whatever is held, without moving.
     clearHold() {
       walker.carry = false;
     },
 
-    // A block came to rest on the walker's head.
+    // A block has come to rest on the walker's head.
     land(kind) {
       walker.carry = true;
       return kind;
     },
 
-    // The floor was taken away from under the walker.
+    // The floor was pulled out from under the walker.
     release() {
       walker.ground = false;
       walker.carry = false;
     },
 
-    // One deliberate step sideways: up a single block, or onto a level head.
+    // One deliberate sideways step: up a single block, or across to a level head.
     step(world, dir) {
       if (walker.dead || walker.leap) return { moved: false };
       walker.facing = dir;
@@ -70,7 +70,7 @@ export function createWalker(hero) {
       walker.y = landing;
       walker.vy = 0;
       walker.ground = true;
-      // Keep the column the walker came from, so the gate knows which oneicle just arrived.
+      // Remember where the walker came from, so the gate knows whose oneicle just arrived.
       walker.from = walker.was;
       walker.was = next;
       return { moved: true };
@@ -97,7 +97,7 @@ export function createWalker(hero) {
       return destination;
     },
 
-    // Gravity resolved in whole cells, at most four falls in one tick.
+    // Gravity in whole cells, at most four cells of fall in one tick.
     fall(world, dt) {
       if (walker.dead || walker.leap) return;
       walker.vy = Math.min(walker.vy + GRAVITY * dt, 14);
@@ -136,7 +136,7 @@ export function createWalker(hero) {
     hold() {
       walker.carry = true;
     },
-    // Move the walker without a step: spells use this to set it down on a column head.
+    // Set the walker down on a column head without a step; spells use this.
     snap(world, x) {
       walker.x = Math.max(0, Math.min(world.count - 1, x));
       walker.y = topOf(world, walker.x);

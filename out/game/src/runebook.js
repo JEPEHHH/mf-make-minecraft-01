@@ -1,6 +1,6 @@
-// The runebook panel: the glyph column listed oldest first, the word each head four spells printed
-// beside it, and a thumb of the head glyphs with the word they would fire. Names are letters; the
-// colours are the spelling.
+// The runebook panel: the glyph column oldest first, the word its last four spell printed beside each
+// entry, a strip of the head four pigments, and a slim life bar for the newest glyph. Names are letters;
+// the colours are the spelling.
 import { GLYPH_PALETTE, RUNE_TIME, VIEW_W } from './config.js';
 import { wordOf } from './spells.js';
 
@@ -56,7 +56,7 @@ export function drawRunebook(ctx, run) {
     }
   }
 
-  // The head four, printed as a row of pigments under the column.
+  // The head four as a row of pigments, with the word they would fire.
   if (runes.length > 0) {
     const head = runes.slice(-4);
     const word = head.length === 4 ? wordOf(head.map((rune) => rune.glyph)) : null;

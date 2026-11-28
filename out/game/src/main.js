@@ -1,6 +1,6 @@
-// Boot and the one loop. Input is collected into a small action record, the run advances in fixed
-// 1/60 s steps, and the stage paints whatever is there. A `?shot=` query replays a take, paints two
-// frames and raises `window.__shotReady` for the screenshot runner.
+// Boot and the single loop. Input becomes a tiny action record, the run advances in fixed 1/60 s
+// steps, and the stage paints whatever state it finds. A `?shot=` query replays one take, paints two
+// frames, then raises `window.__shotReady` for the screenshot runner.
 import { STEP, TAKES, VIEW_H, VIEW_W } from './config.js';
 import { createRun, MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './run.js';
 import { createPaint } from './paint.js';
@@ -16,7 +16,7 @@ const seedArg = Number.parseInt(params.get('seed') ?? '', 10);
 const seed = Number.isInteger(seedArg) ? seedArg >>> 0 : Math.floor(Math.random() * 4294967296);
 
 const run = createRun(seed);
-// Console handles: useful for debugging, and the screenshot runner uses the same page.
+// Console handles: handy while debugging, and the screenshot runner uses the same page.
 window.__r = run;
 window.__ready = false;
 
@@ -25,7 +25,7 @@ const keys = new Set();
 let click = 0;
 let clickCell = null;
 
-// Translate a pointer event into stage pixels and a grid cell.
+// Map a pointer event onto stage pixels and a grid cell.
 function point(event) {
   const box = canvas.getBoundingClientRect();
   const x = ((event.clientX - box.left) / box.width) * VIEW_W;

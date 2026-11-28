@@ -1,6 +1,6 @@
-// The frame: dusk sky and far spires, then the world's tiles shaded by the light sheet, then the
-// walker, the aim outline and the embers. Every colour and offset here is chosen for the spire's warm
-// parchment-and-dusk palette.
+// The frame, in order: the dusk backdrop, the world's tiles shaded by the light sheet, the walker, the
+// aim outline and the embers. The warm parchment-and-dusk palette is chosen once here and reused by
+// every piece drawn on top of it.
 import { BLANK, BEDROCK, GLYPH, GLYPH_PALETTE, PILLAR_TINT, PLAYER_GREEN, ROWS, SHARD, TILE, VIEW_H, VIEW_W } from './config.js';
 import { SHARD_TILE } from './tileart.js';
 import { createLightMap } from './lightmap.js';
@@ -15,7 +15,7 @@ const STONE = {
   ash: ['#c9b294', '#dfc8a8', '#f8e7c6'],
   clay: ['#c47a5c', '#db9375', '#fbb79a'],
 };
-// The band above the last pillar row is colder and deeper, so the spire fills the window top to bottom.
+// Above the last pillar row the sky turns colder and deeper, so the spire fills the window top to bottom.
 const HIGH_SKY = ['#161626', '#20203a', '#2c2a4c', '#3a3358', '#4a3d63'];
 
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
@@ -46,8 +46,8 @@ export function createPaint(canvas) {
   const ctx = canvas.getContext('2d');
   const light = createLightMap(VIEW_W / TILE, ROWS);
 
-  // A single solid block: lit lid, face one shade down, hard shadow lines, and small carved detail.
-  function drawBlock(game, x, y, isHead) {
+  // One stone block: a bright lid, a face a shade darker, hard edges and a little carved grain.
+  function paintStone(game, x, y, isHead) {
     const kind = isHead ? game.world.footKinds[x] : game.world.at(x, y);
     const shades = STONE[kind];
     const sx = x * TILE;
@@ -79,8 +79,8 @@ export function createPaint(canvas) {
     }
   }
 
-  // A written glyph: coloured face, three ink bars, and a bright outline under the aim.
-  function drawGlyph(x, y, glyph, aimed) {
+  // A written glyph: pigmented face, three ink bars, and a bright outline when it is aimed at.
+  function paintGlyph(x, y, glyph, aimed) {
     const palette = GLYPH_PALETTE[glyph % GLYPH_PALETTE.length];
     const sx = x * TILE;
     const sy = y * TILE;
@@ -94,8 +94,8 @@ export function createPaint(canvas) {
     ctx.strokeRect(sx + 1.5, sy + 1.5, TILE - 3, TILE - 3);
   }
 
-  // A oneicle: a drifting crystal with a cool halo, drawn pixel by pixel.
-  function drawShard(game, x, y) {
+  // A oneicle: a hovering crystal with a cool halo, drawn pixel by pixel from its letter grid.
+  function paintOneicle(game, x, y) {
     const sx = x * TILE;
     const sy = y * TILE + Math.sin(game.tick / 14 + x) * 2;
 
@@ -116,8 +116,8 @@ export function createPaint(canvas) {
     }
   }
 
-  // A hooded walker with a lantern glow; it carries a lit bar over its head when holding a block.
-  function drawWalker(game) {
+  // A hooded walker with a lantern glow. When it carries a block, a lit bar rides over its head.
+  function paintWalker(game) {
     const w = game.walker;
     if (w.dead) return;
     const sx = w.x * TILE;
@@ -151,7 +151,7 @@ export function createPaint(canvas) {
 
   // The backdrop: two dusk gradients split by the stage lift, a pale shaft, a low moon, and the far
   // skyline with its scattered firelit windows.
-  function drawSky(level, lift) {
+  function paintBackdrop(level, lift) {
     const split = Math.max(0, lift - TILE * 3);
     paintBands(ctx, 0, split, highPalette(level));
     paintBands(ctx, split, VIEW_H, duskPalette(level));
@@ -188,7 +188,7 @@ export function createPaint(canvas) {
     }
   }
 
-  function drawEmbers(game) {
+  function paintEmbers(game) {
     if (game.clockNight < 0.05) return;
     ctx.globalAlpha = Math.min(1, game.clockNight);
     for (let ember = 0; ember < 18; ember++) {
@@ -204,12 +204,12 @@ export function createPaint(canvas) {
     const lift = Math.round(game.pan ?? 0);
     const level = game.clockNight ?? 0;
 
-    drawSky(level, lift);
+    paintBackdrop(level, lift);
     light.bake(game.world, game.walker, level);
 
     ctx.save();
     ctx.translate(-camX, lift);
-    // The ceiling slab spans the whole spire.
+    // The ceiling slab runs the width of the spire.
     ctx.fillStyle = '#3a332d';
     ctx.fillRect(0, TILE, game.world.count * TILE, TILE);
     ctx.fillStyle = '#221e1b';
@@ -222,12 +222,12 @@ export function createPaint(canvas) {
       for (let y = 0; y < ROWS; y++) {
         const kind = game.world.at(x, y);
         if (kind === BLANK) continue;
-        if (kind === GLYPH) drawGlyph(x, y, game.world.glyphAt(x, y), game.aim !== null && game.aim.x === x && game.aim.y === y);
-        else if (kind === SHARD) drawShard(game, x, y);
+        if (kind === GLYPH) paintGlyph(x, y, game.world.glyphAt(x, y), game.aim !== null && game.aim.x === x && game.aim.y === y);
+        else if (kind === SHARD) paintOneicle(game, x, y);
         else if (kind === BEDROCK) continue;
-        else drawBlock(game, x, y, game.world.at(x, y + 1) === BLANK);
+        else paintStone(game, x, y, game.world.at(x, y + 1) === BLANK);
       }
-      // A bitten column leaves a faint shadow for each block the dusk took.
+      // Each block the dusk took leaves a faint shadow behind.
       for (let scar = 0; scar < game.world.biteCount[x]; scar++) {
         const y = game.world.groundRow[x] - 1 - scar;
         if (y <= game.world.topRow[x]) break;
@@ -241,10 +241,10 @@ export function createPaint(canvas) {
 
     ctx.save();
     ctx.translate(-camX, lift);
-    drawWalker(game);
+    paintWalker(game);
     ctx.restore();
 
-    drawEmbers(game);
+    paintEmbers(game);
     if (game.hurt > 0) {
       ctx.fillStyle = `rgba(200, 40, 30, ${game.hurt * 0.35})`;
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);

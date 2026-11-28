@@ -1,15 +1,15 @@
-// Randomness in Sandcipher is seeded and repeatable: one stream builds the world, and one integer
-// hash adds the small per-cell variation the paint wants. Math.random is never needed for the shape
-// of the spire.
+// Two deterministic helpers stand in for luck. `mulberry32` drives the spire's generation, so the same
+// seed always grows the same pillars. `hash3` is the stateless integer hash used for small per-cell
+// decoration, where a full generator would be needless state. Nothing here calls Math.random.
 
 export function mulberry32(seed) {
   let state = seed >>> 0;
   return function next() {
     state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    let mix = state;
+    mix = Math.imul(mix ^ (mix >>> 15), mix | 1);
+    mix ^= mix + Math.imul(mix ^ (mix >>> 7), mix | 61);
+    return ((mix ^ (mix >>> 14)) >>> 0) / 4294967296;
   };
 }
 
@@ -20,10 +20,12 @@ export function hash3(x, y, z = 0) {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+// One item from a list, using the generator handed in rather than a global one.
 export function pick(list, random) {
   return list[Math.floor(random() * list.length) % list.length];
 }
 
+// A whole number inside [low, high], both ends included.
 export function span(random, low, high) {
   return low + Math.floor(random() * (high - low + 1));
 }

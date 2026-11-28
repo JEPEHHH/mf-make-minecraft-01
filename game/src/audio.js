@@ -1,8 +1,7 @@
-// All of the spire's sound is synthesized: short tones and noise bursts from the Web Audio API, so the
-// game carries no audio files. The context opens on the first real key or click; staged screenshots
-// silence it.
+// Sandcipher ships no audio files: every sound is a short oscillator tone or a burst of noise made by
+// the Web Audio API. The context is built on the first key or click and muted for staged screenshots.
 let ctx = null;
-let muted = false;
+let silent = false;
 
 export function openAudio() {
   if (ctx === null) {
@@ -13,11 +12,12 @@ export function openAudio() {
 }
 
 export function quietAudio(on) {
-  muted = on;
+  silent = on;
 }
 
+// One fading oscillator, optionally sliding from its starting pitch.
 function tone(freq, length, type = 'sine', gain = 0.06, slide = 0) {
-  if (!ctx || muted) return;
+  if (!ctx || silent) return;
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const amp = ctx.createGain();
@@ -31,8 +31,9 @@ function tone(freq, length, type = 'sine', gain = 0.06, slide = 0) {
   osc.stop(now + length + 0.02);
 }
 
+// A one-shot noise buffer that fades out over its length.
 function burst(length, gain = 0.05) {
-  if (!ctx || muted) return;
+  if (!ctx || silent) return;
   const size = Math.floor(ctx.sampleRate * length);
   const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
   const data = buffer.getChannelData(0);

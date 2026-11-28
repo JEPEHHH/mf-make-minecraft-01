@@ -36,7 +36,8 @@ function countFiles(folder: string): number {
   let files = 0;
   for (const entry of readdirSync(folder)) {
     const path = join(folder, entry);
-    files += statSync(path).isDirectory() ? countFiles(path) : 1;
+    if (statSync(path).isDirectory()) files += countFiles(path);
+    else files += 1;
   }
   return files;
 }
@@ -51,7 +52,7 @@ function place(name: string): void {
 }
 
 mkdirSync(DESTINATION, { recursive: true });
-for (const name of OWNED) rmSync(join(DESTINATION, name), { recursive: true, force: true });
+OWNED.forEach((name) => rmSync(join(DESTINATION, name), { recursive: true, force: true }));
 place('game');
 place('screenshots');
 

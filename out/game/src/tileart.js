@@ -1,14 +1,13 @@
-// The oneicle's pixel art, one letter per pixel on a 32 by 32 grid. Most of the sheet is the empty
-// 'b' background; the crystal is the 'a' body, 'c' its rim and 'd' the cut face, with 'e' as the
-// single bright glint. The other small sheets the spire once used are kept as named exports so the
-// art stays in one place.
+// The oneicle is drawn from a 32 by 32 letter grid: 'b' is the empty backdrop, 'a' the crystal body,
+// 'c' its rim, 'd' the cut face and 'e' the single bright glint. The smaller sheets that once served
+// the spire stay exported here so all of the tile art lives in one file.
 import { hash3 } from './rng.js';
 
-const UV = [
+const LIT_UP = [
   'oooooooo', 'o#####oo', 'o#######', 'o#######', '########',
   '########', '########', '########',
 ];
-const UD = [
+const LIT_DOWN = [
   'abcabcab', 'bcabcacb', 'cabcabca', 'bacabcab',
   'cbacbcab', 'bcabcabc', 'acbacbca', 'cabcabca',
 ];
@@ -48,7 +47,7 @@ const CRYSTAL = [
   'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
 ];
 
-// A pillar head: the top three rows are sky-bright, the rest is a light-dappled face.
+// A pillar head: three sky-bright rows over a face flecked by the seed's noise.
 function headSheet(noise) {
   const rows = [];
   for (let y = 0; y < 8; y++) {
@@ -59,7 +58,7 @@ function headSheet(noise) {
   return rows;
 }
 
-// A packed body: mostly the base tone with enough darker flecks to show grain.
+// A packed body: mostly the base tone, with a few darker flecks for grain.
 function bodySheet(seed) {
   const rows = [];
   for (let y = 0; y < 10; y++) {
@@ -83,6 +82,7 @@ function floorSheet() {
   return rows;
 }
 
+// An open gate shows its top half bright; a shut one shows the bottom half.
 function gateSheet(open) {
   const rows = [];
   for (let y = 0; y < 8; y++) {
@@ -116,5 +116,5 @@ export function gateTiles(open) {
   return cached(`gate${open}`, () => gateSheet(open));
 }
 
-export const LIGHT_SHEETS = { up: UV, down: UD };
+export const LIGHT_SHEETS = { up: LIT_UP, down: LIT_DOWN };
 export const SHARD_TILE = CRYSTAL;

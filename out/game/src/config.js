@@ -1,5 +1,5 @@
-// One place for every tuning number in Sandcipher: grid geometry, palettes, the block kinds, the eight
-// words and the day clock. Gameplay code reads from here and nowhere else.
+// Every number Sandcipher tunes in one place: the grid, the palette, the block kinds, the eight words,
+// the clocks and the staged screenshot takes. The rest of the game reads from here.
 
 export const TILE = 30;
 export const COLS = 10;
@@ -8,7 +8,7 @@ export const VIEW_W = 960;
 export const VIEW_H = 600;
 export const STEP = 1 / 60;
 
-// The world's floor is two bedrock rows deep; the ceiling slab occupies the second row from the top.
+// The cracked bed is two rows deep, and the ceiling slab sits one row under the top edge.
 export const FLOOR_ROWS = 2;
 export const CEIL_ROW = 1;
 export const GUTTER = 45;
@@ -23,7 +23,7 @@ export const SHARD = 3;
 
 export const KIND_LABEL = { [BEDROCK]: 'cracked floor', slate: 'slate', ash: 'ash', clay: 'clay' };
 
-// The pigment row: a tint for the glyph face and an ink for the marks cut into it.
+// Each pigment pairs the face a glyph wears with the ink cut into it.
 export const GLYPH_PALETTE = [
   { tint: '#c8563c', ink: '#ffe6cf' },
   { tint: '#d4a13a', ink: '#2a1d0b' },
@@ -34,11 +34,12 @@ export const GLYPH_PALETTE = [
   { tint: '#e07b3f', ink: '#2b1408' },
   { tint: '#7d8fa8', ink: '#0e1620' },
 ];
+
 export const PILLAR_TINT = '#8a7355';
 export const PLAYER_GREEN = '#d8e36a';
 
-// The eight words. A word is the four glyphs at the head of the rune column; pressing it burns the
-// word and a few spare glyphs behind it. The spell string is the four colours in the order written.
+// The eight words, each written by four glyphs from the head of the runebook. The `spell` string is the
+// four pigments in reading order; `cost` is how many spare glyphs the word burns with itself.
 export const WORDS = [
   { id: 'breach', label: 'Breach', spell: '1010', cost: 2, blurb: 'punches the wall beside you open' },
   { id: 'mend', label: 'Mend', spell: '2121', cost: 1, blurb: 'lifts the pile back out of your own gate' },
@@ -50,7 +51,7 @@ export const WORDS = [
   { id: 'quench', label: 'Quench', spell: '0101', cost: 2, blurb: 'solidifies the chasm under you' },
 ];
 
-export const SPELL_WINDOW = 78; // glyphs older than this many ticks drop out of the column
+export const SPELL_WINDOW = 78; // a glyph older than this many ticks leaves the column
 export const RUNE_TIME = 10;
 export const CARRIED_TIME = 14;
 export const CHASM_HP = 4;
@@ -68,9 +69,9 @@ export const GRAVITY = 34;
 export const FALL_LETHAL = 9;
 export const JUMP = 11.2;
 
-// A dusk leaves a pillar standing as its foot and its two support blocks.
+// A dusk leaves a pillar as its foot plus two supports.
 export const GRAVE_TURNS = 3;
-// A pillar that has lost this many blocks to bites is scarred through.
+// Bites needed before a pillar scars through on its own.
 export const GRIND_LIMIT = 9;
 
 export const POCKET_DEPTH = 3;
@@ -83,8 +84,8 @@ export const LIGHT_CAP = 8;
 export const HERO_COLOUR = '#ffcf7a';
 export const BEST_KEY = 'sandcipher.best';
 
-// Staged takes for the screenshots: each one is a seed, a hero column, the cells it has mined or
-// built, the glyphs already in the runebook and an optional line or lost reason.
+// Staged takes for the screenshot runner. Each names a seed, a hero pillar, the cells dug or built, the
+// glyphs already in the runebook, and an optional line or the reason the walker is out.
 export const TAKES = {
   title: { seed: 31 },
   play: { seed: 31, hero: 4, digs: '6:19,6:20,6:21,5:18,5:19,5:20,5:21,5:22', places: '4:27,4:26,4:25', runes: '0121', line: 'Mend: the gate pillar is lifted back out of its pile' },

@@ -1,5 +1,5 @@
-// The title, pause, win and lost cards. Every card is drawn over a live frame of the spire, so the
-// screenshots are the game itself. The take stager replays a shots.json recipe through the real run.
+// The title, pause, win and lost cards, each drawn over a live frame of the spire so a screenshot is
+// the game itself. The stager at the bottom replays a shots.json recipe through the real run.
 import { BEST_KEY, HERO_COLOUR, TILE, VIEW_H, VIEW_W } from './config.js';
 import { MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './run.js';
 
@@ -15,7 +15,7 @@ function card(ctx, w = 560, h = 380) {
   ctx.lineWidth = 2;
   ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
 
-  // Brass corner brackets.
+  // Small brass brackets in the four corners.
   ctx.fillStyle = '#d9ab63';
   const size = 14;
   for (let corner = 0; corner < 4; corner++) {
@@ -101,7 +101,7 @@ export function drawCard(ctx, run) {
   else if (run.mode === MODE_LOST) drawLost(ctx, run);
 }
 
-// Parse the take's "x:y,x:y" cell list.
+// Turn a take's "x:y,x:y" list into number pairs.
 function cells(text) {
   return (text ?? '')
     .split(',')
@@ -109,22 +109,22 @@ function cells(text) {
     .map((pair) => pair.split(':').map(Number));
 }
 
-// Replay a take on the run: seed, hero, runes, dug cells, placed cells, then stand the walker on the
-// hero's head and settle it. The take never steps outside the grid.
+// Replay a take through the real run: seed and hero, glyphs, dug cells, placed cells, then stand the
+// walker on the hero's head and settle it. Nothing is ever applied outside the grid.
 export function stageShot(run, take) {
   const runes = (take.runes ?? '').split('').filter((digit) => /^\d$/.test(digit));
   run.begin(take.seed, take.hero);
 
   const inside = (x, y) => run.world.inBounds(x, y);
 
-  // The shot opens with seven oneicles already home, so it reads as a run in progress.
+  // A shot opens with seven oneicles already home, so it reads as a run in progress.
   run.goals.skip(7);
 
   for (const digit of runes) run.spells.write(Number(digit));
   for (const [x, y] of cells(take.digs)) if (inside(x, y) && run.world.canCut(x, y)) run.dig(x, y);
   for (const [x, y] of cells(take.places)) if (inside(x, y) && run.world.canBind(x, y)) run.bind(x, y);
 
-  // The walker stands where the shot is fighting: above the hero's head, with the gate there.
+  // The walker stands in the thick of it, above the hero's head, with the gate there.
   run.walker.y = run.world.topRow[take.hero] - 1;
   run.walker.ground = true;
   run.goals.gate.door = run.walker.y;

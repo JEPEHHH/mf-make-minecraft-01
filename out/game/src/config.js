@@ -89,8 +89,8 @@ export const BEST_KEY = 'sandcipher.best';
 export const TAKES = {
   title: { seed: 31 },
   play: { seed: 31, hero: 4, digs: '6:19,6:20,6:21,5:18,5:19,5:20,5:21,5:22', places: '4:27,4:26,4:25', runes: '0121', line: 'Mend: the gate pillar is lifted back out of its pile' },
-  spell: { seed: 31, hero: 2, digs: '3:19,3:20,3:21,3:22,1:18,1:19,1:20,1:21,1:22', places: '2:26,2:25,2:24', runes: '4343', line: 'Pierce: drills a line three blocks down' },
+  spell: { seed: 31, hero: 2, digs: '3:19,3:20,3:21,3:22,1:18,1:19,1:20,1:21,1:22', places: '2:26,2:25,2:24', runes: '2043', line: 'Pierce: drills a line three blocks down' },
   gate: { seed: 31, hero: 5, digs: '5:19,5:20,5:21,5:22,6:20,6:21,6:22,6:23,6:24', places: '5:26,5:25,6:26,6:25', runes: '0121', line: 'Mend: lifts the pile back out of your own gate' },
   lost: { seed: 31, hero: 3, lost: 'fell down the shaft', runes: '1526' },
-  win: { seed: 31, hero: 5, digs: '5:19,5:20,5:21,5:22,5:23', places: '5:26,5:25,5:24', runes: '6161' },
+  win: { seed: 31, hero: 5, digs: '5:19,5:20,5:21,5:22,5:23', places: '5:26,5:25,5:24', runes: '1010' },
 };

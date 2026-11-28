@@ -1,23 +1,25 @@
-// Sandcipher's hand-in: this repository's game and its screenshots go into /output as they are, and the
-// dossier the judge reads is written beside them with make.fun's own library. Node 22 runs this file as
-// it is, standard library only, no build and no install.
+// Sandcipher's hand-in. Running this program stages the whole entry for the judge: game/ and
+// screenshots/ are copied untouched into the output folder, and dossier.json is written next to them
+// by make.fun's own library, so the file the gate re-builds matches byte for byte.
 //
-// Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// Node 22 runs this file directly, standard library only. The grader mounts the repository at /bot and
+// gives the program /output; outside the grader MAKEFUN_OUTPUT_DIR picks another folder:
+//
+//   MAKEFUN_OUTPUT_DIR=out node main.ts
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 
-// The repository the pile is read from, wherever it is checked out to.
-const HERE = fileURLToPath(new URL('.', import.meta.url));
+// Repository root, wherever this checkout lives.
+const REPO = fileURLToPath(new URL('.', import.meta.url));
 
-// The output folder: /output inside the grader, the variable stands in outside it.
-const OUT = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
+// Where the entry lands: /output in the grader, whatever the variable names outside it.
+const DESTINATION = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 
-// The scorer's own caps: text_max_bytes shapes the dossier's bytes, the rest only refuse what it refuses,
-// so passing them in makes the program fail exactly where the scorer would.
-const CAPS = {
+// The same caps the scorer's gate applies. Only text_max_bytes changes the dossier's bytes; the others
+// merely refuse, and passing them means this program fails in the same place the gate would.
+const GATE_CAPS = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
@@ -25,36 +27,40 @@ const CAPS = {
   game_path_max_bytes: 1000,
 };
 
-/** Count the files under a folder, the number the last log line reports. */
+// The three things this program owns in the destination. Wiping them first keeps two runs of one
+// commit identical even when an earlier take left a file behind.
+const OWNED = ['game', 'screenshots', 'dossier.json'] as const;
+
+/** Number of regular files below a folder, the count the closing line reports. */
 function countFiles(folder: string): number {
-  let total = 0;
-  for (const name of readdirSync(folder)) {
-    const full = join(folder, name);
-    total += statSync(full).isDirectory() ? countFiles(full) : 1;
+  let files = 0;
+  for (const entry of readdirSync(folder)) {
+    const path = join(folder, entry);
+    files += statSync(path).isDirectory() ? countFiles(path) : 1;
   }
-  return total;
+  return files;
 }
 
-/** Empty the parts of the output this entry owns, so two runs of one commit write the same bytes. */
-function clearOwned(out: string): void {
-  rmSync(join(out, 'game'), { recursive: true, force: true });
-  rmSync(join(out, 'screenshots'), { recursive: true, force: true });
-  rmSync(join(out, 'dossier.json'), { force: true });
+/** Copy one repository folder into the destination, replacing anything already there. */
+function place(name: string): void {
+  const target = join(DESTINATION, name);
+  rmSync(target, { recursive: true, force: true });
+  if (name === 'screenshots') mkdirSync(target, { recursive: true });
+  const source = join(REPO, name);
+  if (existsSync(source)) cpSync(source, target, { recursive: true });
 }
 
-/** Copy the game and its screenshots out, then write the dossier from what landed there. */
-function handIn(): number {
-  mkdirSync(OUT, { recursive: true });
-  clearOwned(OUT);
-  cpSync(join(HERE, 'game'), join(OUT, 'game'), { recursive: true });
-  mkdirSync(join(OUT, 'screenshots'), { recursive: true });
-  if (existsSync(join(HERE, 'screenshots'))) {
-    cpSync(join(HERE, 'screenshots'), join(OUT, 'screenshots'), { recursive: true });
-  }
-  const dossier = buildDossier(OUT, CAPS);
-  writeFileSync(join(OUT, 'dossier.json'), dossier);
-  return dossier.length;
-}
+mkdirSync(DESTINATION, { recursive: true });
+for (const name of OWNED) rmSync(join(DESTINATION, name), { recursive: true, force: true });
+place('game');
+place('screenshots');
 
-const bytes = handIn();
-console.log(`Sandcipher handed in to ${OUT}: ${countFiles(join(OUT, 'game'))} game files, a ${bytes} byte dossier`);
+// The dossier is built from what actually landed in the destination, never from the repository, so it
+// describes the same files the gate sees.
+const dossier = buildDossier(DESTINATION, GATE_CAPS);
+writeFileSync(join(DESTINATION, 'dossier.json'), dossier);
+
+console.log(
+  `Sandcipher handed in to ${DESTINATION}: ` +
+    `${countFiles(join(DESTINATION, 'game'))} game files and a dossier of ${dossier.length} bytes`,
+);

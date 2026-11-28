@@ -1,6 +1,6 @@
 // The full-screen cards and the staged take replay. A card is drawn over a real game frame, so a staged
-// screenshot still shows live spire behind the panel. The stager feeds a shots.json recipe through the
-// actual run rather than faking a board.
+// screenshot still shows the live spire behind the panel. The stager feeds a shots.json recipe through
+// the actual run rather than faking a board.
 import { HERO_COLOUR, VIEW_H, VIEW_W } from '../config.js';
 import { MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './modes.js';
 
@@ -8,6 +8,7 @@ const FACE = '"Palatino Linotype", Palatino, Georgia, serif';
 const BRASS = '#d9ab63';
 const PARCHMENT = '#e7cfab';
 const MUTED = '#a08a6a';
+const INK = '#f0dcbc';
 
 // A dark plate with a brass edge and four bracket ticks.
 function plate(ctx, width = 560, height = 380) {
@@ -28,10 +29,11 @@ function plate(ctx, width = 560, height = 380) {
     ctx.fillRect(cx, cy, arm, 2);
     ctx.fillRect(cx, cy, 2, arm);
   }
+
   return { left, top };
 }
 
-function caption(ctx, text, y, size, colour = '#f0dcbc', weight = '') {
+function caption(ctx, text, y, size, colour = INK, weight = '') {
   ctx.fillStyle = colour;
   ctx.font = `${weight} ${size}px ${FACE}`.trim();
   ctx.textAlign = 'center';
@@ -46,9 +48,11 @@ function divider(ctx, y, width = 300) {
 export function drawTitle(ctx, run) {
   const { top } = plate(ctx, 620, 404);
   ctx.textAlign = 'center';
+
   ctx.fillStyle = BRASS;
   ctx.font = `13px ${FACE}`;
   ctx.fillText('a glyph sandbox in the sealed spire', VIEW_W / 2, top + 34);
+
   ctx.fillStyle = HERO_COLOUR;
   ctx.font = `bold 62px ${FACE}`;
   ctx.fillText('SANDCIPHER', VIEW_W / 2, top + 104);
@@ -56,12 +60,11 @@ export function drawTitle(ctx, run) {
 
   ctx.fillStyle = PARCHMENT;
   ctx.font = `17px ${FACE}`;
-  const pitch = [
+  [
     'Ten pillars, ten oneicles, one run.',
     'Dig glyphs, spell words, carry the oneicles home.',
     'If the gate is open the sun pays you: keep its door bare.',
-  ];
-  pitch.forEach((line, index) => ctx.fillText(line, VIEW_W / 2, top + 160 + index * 26));
+  ].forEach((line, index) => ctx.fillText(line, VIEW_W / 2, top + 160 + index * 26));
 
   ctx.fillStyle = MUTED;
   ctx.font = `14px ${FACE}`;
@@ -73,6 +76,7 @@ export function drawTitle(ctx, run) {
   ctx.fillStyle = HERO_COLOUR;
   ctx.font = `bold 20px ${FACE}`;
   ctx.fillText('click or press SPACE to open the spire', VIEW_W / 2, top + 352);
+
   if (run.best > 0) caption(ctx, `best score ${run.best}`, top + 384, 14, MUTED);
 }
 
@@ -84,13 +88,11 @@ export function drawPause(ctx) {
 
 export function drawWin(ctx, run) {
   const { top } = plate(ctx, 560, 300);
+
   caption(ctx, 'the ring is wound', top + 64, 40, HERO_COLOUR, 'bold');
-  caption(
-    ctx,
-    `every oneicle came home in ${Math.floor(run.time / 60)}:${String(Math.floor(run.time % 60)).padStart(2, '0')}`,
-    top + 104,
-    17,
-  );
+  const minutes = Math.floor(run.time / 60);
+  const seconds = String(Math.floor(run.time % 60)).padStart(2, '0');
+  caption(ctx, `every oneicle came home in ${minutes}:${seconds}`, top + 104, 17);
   caption(ctx, `score ${run.score}   ·   glyphs read ${run.runed}   ·   blocks spent ${run.spent}`, top + 136, 16, PARCHMENT);
   caption(ctx, `best score ${run.best}`, top + 170, 15, MUTED);
   caption(ctx, 'press SPACE for another spire', top + 226, 19, HERO_COLOUR, 'bold');
@@ -98,6 +100,7 @@ export function drawWin(ctx, run) {
 
 export function drawLost(ctx, run) {
   const { top } = plate(ctx, 560, 300);
+
   caption(ctx, 'the walker is out', top + 64, 40, '#e07b5a', 'bold');
   caption(ctx, run.walker.why, top + 104, 17);
   caption(

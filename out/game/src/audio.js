@@ -1,5 +1,5 @@
-// Sandcipher ships no audio files: every sound is a short oscillator tone or a burst of noise made by
-// the Web Audio API. The context is built on the first key or click and muted for staged screenshots.
+// No audio files ship with Sandcipher: every sound is a short oscillator tone or a burst of noise made
+// by the Web Audio API. The context is built on the first key or click, and staged shots mute it.
 let ctx = null;
 let silent = false;
 
@@ -15,35 +15,45 @@ export function quietAudio(on) {
   silent = on;
 }
 
-// One fading oscillator, optionally sliding from its starting pitch.
-function tone(freq, length, type = 'sine', gain = 0.06, slide = 0) {
-  if (!ctx || silent) return;
-  const now = ctx.currentTime;
+const audible = () => ctx !== null && silent === false;
+
+// One fading oscillator, optionally sliding away from its starting pitch.
+function tone(freq, length, shape = 'sine', level = 0.06, glide = 0) {
+  if (!audible()) return;
+  const at = ctx.currentTime;
   const osc = ctx.createOscillator();
   const amp = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, now);
-  osc.frequency.linearRampToValueAtTime(Math.max(40, freq + slide), now + length);
-  amp.gain.setValueAtTime(gain, now);
-  amp.gain.exponentialRampToValueAtTime(0.0001, now + length);
+
+  osc.type = shape;
+  osc.frequency.setValueAtTime(freq, at);
+  osc.frequency.linearRampToValueAtTime(Math.max(40, freq + glide), at + length);
+  amp.gain.setValueAtTime(level, at);
+  amp.gain.exponentialRampToValueAtTime(0.0001, at + length);
+
   osc.connect(amp).connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + length + 0.02);
+  osc.start(at);
+  osc.stop(at + length + 0.02);
 }
 
-// A one-shot noise buffer that fades out over its length.
-function burst(length, gain = 0.05) {
-  if (!ctx || silent) return;
+// A one-shot noise buffer that fades over its own length.
+function burst(length, level = 0.05) {
+  if (!audible()) return;
   const size = Math.floor(ctx.sampleRate * length);
   const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / size);
+
   const src = ctx.createBufferSource();
   const amp = ctx.createGain();
-  amp.gain.value = gain;
+  amp.gain.value = level;
   src.buffer = buffer;
   src.connect(amp).connect(ctx.destination);
   src.start();
+}
+
+// A little melody: each note starts a gap after the one before it.
+function chime(notes, length, shape, level, gap) {
+  notes.forEach((freq, index) => setTimeout(() => tone(freq, length, shape, level), index * gap));
 }
 
 export const sound = {
@@ -60,10 +70,10 @@ export const sound = {
     tone(880, 0.08, 'sine');
     tone(1330, 0.16, 'sine');
   },
-  home: () => [523, 784, 1046].forEach((freq, i) => setTimeout(() => tone(freq, 0.16, 'sine'), i * 80)),
+  home: () => chime([523, 784, 1046], 0.16, 'sine', 0.06, 80),
   bite: () => burst(0.3, 0.07),
   fall: () => tone(220, 0.4, 'sawtooth', 0.06, -180),
   gate: () => tone(680, 0.18, 'triangle', 0.05, -320),
   leap: () => burst(0.1, 0.05),
-  win: () => [523, 659, 784, 1046].forEach((freq, i) => setTimeout(() => tone(freq, 0.3, 'triangle', 0.06), i * 130)),
+  win: () => chime([523, 659, 784, 1046], 0.3, 'triangle', 0.06, 130),
 };

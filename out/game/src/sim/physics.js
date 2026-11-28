@@ -22,10 +22,12 @@ export function headOf(run, column) {
 export function attack(run, cell, note) {
   if (run.mode !== MODE_RUN || run.walker.dead) return;
   run.swing = 0;
+
   const { x, y } = cell;
   if (!run.world.inBounds(x, y) || y <= CEIL_ROW) return;
 
   const kind = run.world.at(x, y);
+
   if (kind === GLYPH) {
     run.spells.write(run.world.glyphAt(x, y));
     run.world.set(x, y, BLANK);
@@ -33,6 +35,7 @@ export function attack(run, cell, note) {
     sound.rune();
     return;
   }
+
   if (kind === SHARD) {
     run.world.set(x, y, BLANK);
     run.carryClock = CARRIED_TIME;
@@ -45,6 +48,7 @@ export function attack(run, cell, note) {
     }
     return;
   }
+
   if (kind === BLANK) {
     const canPlace = x === run.hero || run.world.canBind(x, y);
     if (!canPlace) {
@@ -56,11 +60,13 @@ export function attack(run, cell, note) {
     sound.bind();
     return;
   }
+
   if (run.world.at(x, y - 1) === BLANK) {
     bindGlyph(run, x, y - 1);
     sound.bind();
     return;
   }
+
   breakBlock(run, x, y);
 }
 
@@ -68,12 +74,14 @@ export function attack(run, cell, note) {
 export function breakBlock(run, x, y) {
   const underFeet = run.walker.x === x && run.walker.y - 1 === y;
   run.world.set(x, y, BLANK);
+
   const above = run.world.at(x, y - 1);
   if (above === GLYPH) breakBlock(run, x, y - 1);
   else if (above === SHARD) run.world.set(x, y - 1, BLANK);
 
   if (run.walker.x === x && run.walker.y + 1 === y) run.mover.release();
   else if (underFeet) run.walker.carry = false;
+
   sound.bite();
 }
 
@@ -82,6 +90,7 @@ export function breakBlock(run, x, y) {
 export function spiral(run, cell, note) {
   if (run.mode !== MODE_RUN || run.walker.dead) return;
   run.swing = 0;
+
   if (run.world.chasms[cell.x]) {
     note('scared through, nothing to turn there');
     sound.refuse();
@@ -90,11 +99,13 @@ export function spiral(run, cell, note) {
 
   const head = headOf(run, cell.x);
   const kind = run.world.at(cell.x, head);
+
   if (kind === GLYPH) {
     note('a glyph in the way: read it first');
     sound.refuse();
     return;
   }
+
   if (kind === SHARD) {
     run.world.set(cell.x, head, BLANK);
     run.carryClock = CARRIED_TIME;
@@ -106,6 +117,7 @@ export function spiral(run, cell, note) {
     note(`spiral: pillar ${cell.x + 1} turns and its oneicle is in hand`);
     return;
   }
+
   breakBlock(run, cell.x, head);
   note(`spiral: the head of pillar ${cell.x + 1} comes off`);
 }
@@ -115,6 +127,7 @@ export function settle(run) {
   if (run.mode !== MODE_RUN || run.walker.dead) return;
   const w = run.walker;
   if (!w.ground || w.leap) return;
+
   const under = w.y + 1;
   const kind = under < ROWS ? run.world.at(w.x, under) : BLANK;
   if (kind === BLANK || kind === GLYPH) run.world.set(w.x, under, run.world.footKinds[w.x]);
@@ -130,6 +143,7 @@ export function dayClock(run, dt, note) {
   run.grind = DUSK_SECONDS + DAY_SECONDS / 2;
   run.night = 0;
   sound.bite();
+
   for (let bite = 0; bite < 2; bite++) {
     run.rune = (run.rune + 1) % COLS;
     const column = (run.rune * SLY_EVERY + 1) % COLS;
@@ -150,10 +164,12 @@ export function chasmHit(run, note) {
 export function walk(run, dir, note) {
   if (run.mode === MODE_PAUSE) run.mode = MODE_RUN;
   if (run.mode !== MODE_RUN || run.walker.dead || run.walker.leap) return;
+
   if (run.walker.carry && run.walker.ground) {
     note('put the block down first: dig or lay it');
     return;
   }
+
   run.mover.step(run.world, dir);
   run.sway = 0.12;
   giveAtGate(run, note);
@@ -162,6 +178,7 @@ export function walk(run, dir, note) {
 // Space on the field: leap the chasm ahead, or hop whatever is ahead.
 export function jump(run, note) {
   if (run.mode !== MODE_RUN || run.walker.dead) return;
+
   const ahead = run.walker.x + run.walker.facing;
   if (!run.walker.leap && run.world.chasms[ahead]) {
     run.walker.carry = false;
@@ -169,6 +186,7 @@ export function jump(run, note) {
     sound.leap();
     return;
   }
+
   const before = run.walker.y;
   run.walker.carry = false;
   run.mover.step(run.world, run.walker.facing);
@@ -203,11 +221,13 @@ export function advance(run, dt, note) {
   }
 
   run.spells.prune();
+
   const landed = run.mover.leapStep(run.world, dt);
   if (landed !== null) giveAtGate(run, note);
 
   const wasGrounded = run.walker.ground;
   run.mover.fall(run.world, dt);
+
   // A drop that was not a leap counts as a hit on the chasm mark.
   const dropped = wasGrounded && !run.walker.ground && !run.walker.dead && !run.walker.leap;
   if (dropped) {
@@ -216,5 +236,6 @@ export function advance(run, dt, note) {
     if (run.walker.hp <= 0) run.mover.kill('the mark ran out under the fall');
     return;
   }
+
   settle(run);
 }

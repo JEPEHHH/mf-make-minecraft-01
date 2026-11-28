@@ -1,16 +1,24 @@
-// The spire is shown whole, so the camera never scrolls. Its only job is the fixed left gutter and the
-// conversion between a cell and a point on the stage.
+// The whole spire fits on the stage, so the camera never scrolls. All it carries is the fixed left
+// gutter and the two coordinate conversions the pointer code needs.
 import { TILE } from './config.js';
 
-export const GUTTER = 300;
+const LEFT_GUTTER = 300;
+
+export const GUTTER = LEFT_GUTTER;
 
 export function createCamera() {
+  function toStage(x) {
+    return x * TILE + LEFT_GUTTER;
+  }
+
+  function toCell(stageX, stageY) {
+    return { x: Math.floor((stageX - LEFT_GUTTER) / TILE), y: Math.floor(stageY / TILE) };
+  }
+
   return {
-    gutter: GUTTER,
-    toStage: (x) => x * TILE + GUTTER,
-    toCell(stageX, stageY) {
-      return { x: Math.floor((stageX - GUTTER) / TILE), y: Math.floor(stageY / TILE) };
-    },
+    gutter: LEFT_GUTTER,
+    toStage,
+    toCell,
     pan: () => 0,
   };
 }

@@ -71,6 +71,7 @@ export function createWalker(hero) {
 
       const next = body.x + dir;
       if (!world.inBounds(next, 0) || world.chasms[next]) return { moved: false, chasm: true };
+
       const landing = world.at(next, body.y) === BLANK ? body.y : body.y - 1;
       if (landing <= CEIL_ROW || world.at(next, landing) !== BLANK || world.at(next, landing + 1) === BLANK) {
         return { moved: false, wall: true };
@@ -80,7 +81,7 @@ export function createWalker(hero) {
       body.y = landing;
       body.vy = 0;
       body.ground = true;
-      // Remember both columns so the gate can tell whose oneicle is arriving.
+      // Remember both columns, so the gate can tell whose oneicle is arriving.
       body.from = body.was;
       body.was = next;
       return { moved: true };
@@ -98,6 +99,7 @@ export function createWalker(hero) {
       if (!body.leap) return null;
       body.leap.t += dt;
       if (body.leap.t < 0.26) return null;
+
       const destination = body.leap.to;
       body.leap = null;
       body.x = destination;
@@ -111,6 +113,7 @@ export function createWalker(hero) {
     fall(world, dt) {
       if (body.dead || body.leap) return;
       body.vy = Math.min(body.vy + GRAVITY * dt, 14);
+
       let cells = 0;
       while (body.vy >= 1 && cells < 4) {
         cells += 1;

@@ -1,5 +1,5 @@
-// The frame factory. It owns the canvas and the light sheet and nothing else: backdrop, baked light,
-// the spire tiles, the light sheet over them, the walker, embers, and the red hurt wash.
+// The frame factory. It owns the canvas and the light sheet and nothing else: backdrop, baked light, the
+// spire tiles, the light sheet over them, the walker with its embers, and the red hurt wash.
 import { ROWS, TILE, VIEW_H, VIEW_W } from '../config.js';
 import { createLightMap } from '../lightmap.js';
 import { drawBackdrop, drawEmbers } from './backdrop.js';
@@ -15,7 +15,7 @@ export function createPaint(canvas) {
     const level = game.clockNight ?? 0;
 
     drawBackdrop(ctx, level, lift);
-    light.bake(game.world, game.walker, level);
+    light.bake(game.world, game.walker);
 
     ctx.save();
     ctx.translate(-camX, lift);

@@ -1,4 +1,4 @@
-// Entry point. It wires the canvas, turns pointer and key events into a tiny action record, advances the
+// Entry point. It takes the canvas, turns pointer and key events into a tiny action record, advances the
 // run in fixed 1/60 s steps, and paints the result. Opening the page with `?shot=` replays a staged take,
 // paints two frames, then signals the screenshot runner through `window.__shotReady`.
 import { STEP, TAKES, VIEW_H, VIEW_W } from './config.js';
@@ -10,9 +10,11 @@ import { drawCard, stageShot, titleShot } from './sim/cards.js';
 import { openAudio, quietAudio } from './audio.js';
 
 const MAX_FRAME = 0.25;
+
 const canvas = document.getElementById('view');
 const params = new URLSearchParams(window.location.search);
 const shot = params.get('shot');
+
 const seedArg = Number.parseInt(params.get('seed') ?? '', 10);
 const seed = Number.isInteger(seedArg) ? seedArg >>> 0 : Math.floor(Math.random() * 4294967296);
 
@@ -25,7 +27,7 @@ const paint = createPaint(canvas);
 const heldKeys = new Set();
 const pendingClick = { button: 0, cell: null };
 
-// Translate a pointer event into stage pixels and the cell under it.
+// A pointer event in stage pixels, plus the cell under it.
 function stagePoint(event) {
   const box = canvas.getBoundingClientRect();
   const x = ((event.clientX - box.left) / box.width) * VIEW_W;
@@ -33,33 +35,41 @@ function stagePoint(event) {
   return { x, y, cell: run.cam.toCell(x, y) };
 }
 
+// One key, one action. Space both leaps and confirms, depending on the screen.
+const KEY_ACTIONS = {
+  KeyA: () => run.walk(-1),
+  ArrowLeft: () => run.walk(-1),
+  KeyD: () => run.walk(1),
+  ArrowRight: () => run.walk(1),
+  Space: () => {
+    if (run.mode === MODE_RUN) run.jump();
+    else run.confirm();
+  },
+  KeyP: () => run.input({ pause: true }),
+};
+
 window.addEventListener('keydown', (event) => {
   if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
   heldKeys.add(event.code);
   openAudio();
 
   if (event.repeat) return;
-  if (event.code === 'KeyA' || event.code === 'ArrowLeft') run.walk(-1);
-  else if (event.code === 'KeyD' || event.code === 'ArrowRight') run.walk(1);
-  else if (event.code === 'Space') {
-    if (run.mode === MODE_RUN) run.jump();
-    else run.confirm();
-  } else if (event.code === 'KeyP') run.input({ pause: true });
+  KEY_ACTIONS[event.code]?.();
 });
+
 window.addEventListener('keyup', (event) => heldKeys.delete(event.code));
 
 window.addEventListener('pointerdown', (event) => {
   openAudio();
   const at = stagePoint(event);
   run.setAim(at.cell);
-  if (event.button === 0) {
-    pendingClick.button = 1;
-    pendingClick.cell = at.cell;
-  } else if (event.button === 2) {
-    pendingClick.button = 2;
+  // The button becomes an action number: 1 to read or build, 2 to spiral.
+  if (event.button === 0 || event.button === 2) {
+    pendingClick.button = event.button === 0 ? 1 : 2;
     pendingClick.cell = at.cell;
   }
 });
+
 window.addEventListener('pointermove', (event) => run.setAim(stagePoint(event).cell));
 window.addEventListener('contextmenu', (event) => event.preventDefault());
 
@@ -77,7 +87,7 @@ function paintFrame() {
   window.__ready = !shot;
 }
 
-// Stage a take from shots.json; the run performs the recipe and the stage paints its real frame.
+// Stage a take from shots.json: the run performs the recipe and the stage paints its real frame.
 function playShot(name) {
   quietAudio(true);
   if (name === 'title') titleShot(run, TAKES.title.seed);
@@ -87,12 +97,12 @@ function playShot(name) {
   run.setAim({ x: run.hero, y: Math.max(3, head - 2) });
 
   let painted = 0;
-  const paintTwo = () => {
+  function paintTwo() {
     paintFrame();
     painted += 1;
     if (painted < 2) requestAnimationFrame(paintTwo);
     else window.__shotReady = true;
-  };
+  }
   requestAnimationFrame(paintTwo);
 }
 
@@ -116,6 +126,7 @@ function startLoop() {
     if (run.walker.carry && run.walker.ground) run.carryClock = Math.max(run.carryClock, 0.1);
     paintFrame();
   }
+
   requestAnimationFrame(frame);
 }
 

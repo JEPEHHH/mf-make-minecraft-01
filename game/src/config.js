@@ -1,21 +1,27 @@
-// Every number Sandcipher tunes in one place: the grid, the palette, the block kinds, the eight words,
-// the clocks and the staged screenshot takes. The rest of the game reads from here.
+// Sandcipher's tuning sheet. The simulation, the painter and the screenshot stager all read their
+// numbers from here, so this file is the one place where the spire's proportions and rules are decided.
 
+// --- the grid ---------------------------------------------------------------------------------------
 export const TILE = 30;
 export const COLS = 10;
 export const ROWS = 33;
-export const VIEW_W = 960;
-export const VIEW_H = 600;
+
+// The stage is thirty-two tiles across and twenty down.
+export const VIEW_W = TILE * 32;
+export const VIEW_H = TILE * 20;
+
 export const STEP = 1 / 60;
 
-// The cracked bed is two rows deep, and the ceiling slab sits one row under the top edge.
+// The cracked bed is two rows deep; the ceiling slab hangs one row under the top edge.
 export const FLOOR_ROWS = 2;
 export const CEIL_ROW = 1;
+
+// Kept for the older layout maths: the spire is drawn inside these margins.
 export const GUTTER = 45;
 export const MARGIN = 20;
 export const STEP_SECONDS = 0.075;
-export const MAX_RUNES = 7;
 
+// --- cell kinds -------------------------------------------------------------------------------------
 export const BLANK = 0;
 export const BEDROCK = 1;
 export const GLYPH = 2;
@@ -23,39 +29,46 @@ export const SHARD = 3;
 
 export const KIND_LABEL = { [BEDROCK]: 'cracked floor', slate: 'slate', ash: 'ash', clay: 'clay' };
 
-// Each pigment pairs the face a glyph wears with the ink cut into it.
-export const GLYPH_PALETTE = [
-  { tint: '#c8563c', ink: '#ffe6cf' },
-  { tint: '#d4a13a', ink: '#2a1d0b' },
-  { tint: '#4fa5a2', ink: '#0b2323' },
-  { tint: '#9c6bd4', ink: '#f0e5ff' },
-  { tint: '#6cb257', ink: '#10240d' },
-  { tint: '#e0dcc8', ink: '#26211a' },
-  { tint: '#e07b3f', ink: '#2b1408' },
-  { tint: '#7d8fa8', ink: '#0e1620' },
+// --- the eight pigments -----------------------------------------------------------------------------
+// Each row is a glyph's face and the ink cut into it.
+const PIGMENT_ROWS = [
+  ['#c8563c', '#ffe6cf'],
+  ['#d4a13a', '#2a1d0b'],
+  ['#4fa5a2', '#0b2323'],
+  ['#9c6bd4', '#f0e5ff'],
+  ['#6cb257', '#10240d'],
+  ['#e0dcc8', '#26211a'],
+  ['#e07b3f', '#2b1408'],
+  ['#7d8fa8', '#0e1620'],
 ];
+
+export const GLYPH_PALETTE = PIGMENT_ROWS.map(([tint, ink]) => ({ tint, ink }));
 
 export const PILLAR_TINT = '#8a7355';
 export const PLAYER_GREEN = '#d8e36a';
 
-// The eight words, each written by four glyphs from the head of the runebook. The `spell` string is the
-// four pigments in reading order; `cost` is how many spare glyphs the word burns with itself.
-export const WORDS = [
-  { id: 'breach', label: 'Breach', spell: '1010', cost: 2, blurb: 'punches the wall beside you open' },
-  { id: 'mend', label: 'Mend', spell: '2121', cost: 1, blurb: 'lifts the pile back out of your own gate' },
-  { id: 'lift', label: 'Lift', spell: '3232', cost: 3, blurb: 'hurls the walker three blocks up the shaft' },
-  { id: 'pierce', label: 'Pierce', spell: '4343', cost: 0, blurb: 'drills a line three blocks down' },
-  { id: 'plank', label: 'Plank', spell: '5454', cost: 1, blurb: 'sets a plank under you, and you carry it' },
-  { id: 'purge', label: 'Purge', spell: '6565', cost: 4, blurb: 'hurls the walker back to its own pillar' },
-  { id: 'blaze', label: 'Blaze', spell: '7676', cost: 3, blurb: 'melts the whole pillar to a chasm' },
-  { id: 'quench', label: 'Quench', spell: '0101', cost: 2, blurb: 'solidifies the chasm under you' },
+// --- the eight words ---------------------------------------------------------------------------------
+// id, label, the four pigments in reading order, the spare glyphs the word burns, and its line of help.
+const WORD_ROWS = [
+  ['breach', 'Breach', '1010', 2, 'punches the wall beside you open'],
+  ['mend', 'Mend', '2121', 1, 'lifts the pile back out of your own gate'],
+  ['lift', 'Lift', '3232', 3, 'hurls the walker three blocks up the shaft'],
+  ['pierce', 'Pierce', '4343', 0, 'drills a line three blocks down'],
+  ['plank', 'Plank', '5454', 1, 'sets a plank under you, and you carry it'],
+  ['purge', 'Purge', '6565', 4, 'hurls the walker back to its own pillar'],
+  ['blaze', 'Blaze', '7676', 3, 'melts the whole pillar to a chasm'],
+  ['quench', 'Quench', '0101', 2, 'solidifies the chasm under you'],
 ];
 
-export const SPELL_WINDOW = 78; // a glyph older than this many ticks leaves the column
+export const WORDS = WORD_ROWS.map(([id, label, spell, cost, blurb]) => ({ id, label, spell, cost, blurb }));
+
+// --- clocks and allowances ---------------------------------------------------------------------------
+export const SPELL_WINDOW = 78; // a glyph older than this many ticks would leave the column
 export const RUNE_TIME = 10;
 export const CARRIED_TIME = 14;
 export const CHASM_HP = 4;
 export const GLYPHS_PER_TURN = 4;
+export const MAX_RUNES = 7;
 
 export const DAY_SECONDS = 62;
 export const DUSK_SECONDS = 3.4;
@@ -63,6 +76,7 @@ export const GRIND_EVERY = 2;
 export const SLY_EVERY = 3;
 export const SCAR_GRACE = 2;
 
+// --- the walker --------------------------------------------------------------------------------------
 export const WALK_SPEED = 3.4;
 export const SWING_TIME = 0.24;
 export const GRAVITY = 34;
@@ -84,13 +98,35 @@ export const LIGHT_CAP = 8;
 export const HERO_COLOUR = '#ffcf7a';
 export const BEST_KEY = 'sandcipher.best';
 
-// Staged takes for the screenshot runner. Each names a seed, a hero pillar, the cells dug or built, the
-// glyphs already in the runebook, and an optional line or the reason the walker is out.
+// --- staged takes ------------------------------------------------------------------------------------
+// Each take names a seed, a hero pillar, the cells dug or built, the glyphs already written, and either
+// a line of narration or the reason the walker is out.
 export const TAKES = {
   title: { seed: 31 },
-  play: { seed: 31, hero: 4, digs: '6:19,6:20,6:21,5:18,5:19,5:20,5:21,5:22', places: '4:27,4:26,4:25', runes: '0121', line: 'Mend: the gate pillar is lifted back out of its pile' },
-  spell: { seed: 31, hero: 2, digs: '3:19,3:20,3:21,3:22,1:18,1:19,1:20,1:21,1:22', places: '2:26,2:25,2:24', runes: '2043', line: 'Pierce: drills a line three blocks down' },
-  gate: { seed: 31, hero: 5, digs: '5:19,5:20,5:21,5:22,6:20,6:21,6:22,6:23,6:24', places: '5:26,5:25,6:26,6:25', runes: '0121', line: 'Mend: lifts the pile back out of your own gate' },
+  play: {
+    seed: 31,
+    hero: 4,
+    digs: '6:19,6:20,6:21,5:18,5:19,5:20,5:21,5:22',
+    places: '4:27,4:26,4:25',
+    runes: '0121',
+    line: 'Mend: the gate pillar is lifted back out of its pile',
+  },
+  spell: {
+    seed: 31,
+    hero: 2,
+    digs: '3:19,3:20,3:21,3:22,1:18,1:19,1:20,1:21,1:22',
+    places: '2:26,2:25,2:24',
+    runes: '2043',
+    line: 'Pierce: drills a line three blocks down',
+  },
+  gate: {
+    seed: 31,
+    hero: 5,
+    digs: '5:19,5:20,5:21,5:22,6:20,6:21,6:22,6:23,6:24',
+    places: '5:26,5:25,6:26,6:25',
+    runes: '0121',
+    line: 'Mend: lifts the pile back out of your own gate',
+  },
   lost: { seed: 31, hero: 3, lost: 'fell down the shaft', runes: '1526' },
   win: { seed: 31, hero: 5, digs: '5:19,5:20,5:21,5:22,5:23', places: '5:26,5:25,5:24', runes: '1010' },
 };

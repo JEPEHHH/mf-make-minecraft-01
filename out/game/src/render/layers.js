@@ -1,5 +1,5 @@
-// The spire's own layers: ceiling slab, stone blocks, written glyphs, drifting oneicles, the walker,
-// and the faint shadows left by blocks the dusk took.
+// The spire's own layers: ceiling slab, stone blocks, written glyphs, drifting oneicles, the walker, and
+// the faint shadows left by the blocks the dusk took.
 import {
   BLANK, BEDROCK, GLYPH, GLYPH_PALETTE, PILLAR_TINT, PLAYER_GREEN, ROWS, SHARD, TILE,
 } from '../config.js';
@@ -9,6 +9,8 @@ import { hash3 } from '../rng.js';
 const SHARD_INK = ['#a9d9e8', '#8cc6dc', '#6eacc8', '#5490b0', '#3b7494'];
 const GLINT = '#eaf7ff';
 const WARM = '#f0c477';
+
+// shade, face, lid — per pillar kind.
 const STONE_SHADES = {
   slate: ['#93a3b6', '#a9b9cc', '#d8e6f2'],
   ash: ['#c9b294', '#dfc8a8', '#f8e7c6'],
@@ -19,6 +21,7 @@ const STONE_SHADES = {
 export function drawCeiling(ctx, world) {
   ctx.fillStyle = '#3a332d';
   ctx.fillRect(0, TILE, world.count * TILE, TILE);
+
   ctx.fillStyle = '#221e1b';
   for (let x = 0; x < world.count; x++) {
     ctx.fillRect(x * TILE + 4 + (hash3(x, 1, 4) % 3) * 6, TILE + 4, 10, 3);
@@ -66,14 +69,16 @@ function drawGlyphTile(ctx, x, y, glyph, aimed) {
 
   ctx.fillStyle = palette.tint;
   ctx.fillRect(sx + 1, sy + 1, TILE - 2, TILE - 2);
+
   ctx.fillStyle = palette.ink;
   for (let bar = 0; bar < 3; bar++) ctx.fillRect(sx + 5, sy + 7 + bar * 7, TILE - 10, 3);
+
   ctx.strokeStyle = aimed ? '#fff4d6' : 'rgba(24, 14, 9, 0.5)';
   ctx.lineWidth = aimed ? 2 : 1;
   ctx.strokeRect(sx + 1.5, sy + 1.5, TILE - 3, TILE - 3);
 }
 
-// A drifting oneicle, one pixel per letter of its grid, with a cool halo behind it.
+// A drifting oneicle: one pixel per letter of its grid, with a cool halo behind it.
 function drawCrystal(ctx, tick, x, y) {
   const sx = x * TILE;
   const sy = y * TILE + Math.sin(tick / 14 + x) * 2;
@@ -84,32 +89,39 @@ function drawCrystal(ctx, tick, x, y) {
   ctx.fillStyle = glow;
   ctx.fillRect(sx - 12, sy - 12, TILE + 24, TILE + 24);
 
-  for (let row = 0; row < SHARD_TILE.length; row++) {
-    const line = SHARD_TILE[row];
+  SHARD_TILE.forEach((line, row) => {
     for (let col = 0; col < line.length; col++) {
       const pixel = line[col];
       if (pixel === 'b') continue;
       ctx.fillStyle = pixel === 'e' ? GLINT : SHARD_INK[(row >> 1) % SHARD_INK.length];
       ctx.fillRect(sx + col, sy + row, 1, 1);
     }
-  }
+  });
 }
 
 // Every non-blank cell of every standing column, with the dusk shadows over them.
 export function drawSpireTiles(ctx, game) {
   const world = game.world;
+
   for (let x = 0; x < world.count; x++) {
     if (world.chasms[x]) continue;
+
     for (let y = 0; y < ROWS; y++) {
       const kind = world.at(x, y);
       if (kind === BLANK) continue;
+
       if (kind === GLYPH) {
         const aimed = game.aim !== null && game.aim.x === x && game.aim.y === y;
         drawGlyphTile(ctx, x, y, world.glyphAt(x, y), aimed);
-      } else if (kind === SHARD) drawCrystal(ctx, game.tick, x, y);
-      else if (kind === BEDROCK) continue;
-      else drawStone(ctx, world, x, y, world.at(x, y + 1) === BLANK);
+      } else if (kind === SHARD) {
+        drawCrystal(ctx, game.tick, x, y);
+      } else if (kind === BEDROCK) {
+        continue;
+      } else {
+        drawStone(ctx, world, x, y, world.at(x, y + 1) === BLANK);
+      }
     }
+
     // Every block the dusk took leaves a faint shadow behind it.
     for (let scar = 0; scar < world.biteCount[x]; scar++) {
       const y = world.groundRow[x] - 1 - scar;
@@ -123,6 +135,7 @@ export function drawSpireTiles(ctx, game) {
 // A hooded walker with its lantern glow; a carried block rides over its head.
 export function drawWalkerSprite(ctx, walker) {
   if (walker.dead) return;
+
   const sx = walker.x * TILE;
   const sy = walker.y * TILE;
   const bob = walker.leap ? Math.sin((1 - walker.leap.t / 0.26) * Math.PI) * 10 : 0;
@@ -135,12 +148,16 @@ export function drawWalkerSprite(ctx, walker) {
 
   ctx.fillStyle = '#22301c';
   ctx.fillRect(sx + 4, sy + 7 - bob, TILE - 8, TILE - 9);
+
   ctx.fillStyle = PLAYER_GREEN;
   ctx.fillRect(sx + 4, sy + 3 - bob, TILE - 8, 9);
+
   ctx.fillStyle = '#1d2a1a';
   ctx.fillRect(sx + 7, sy + 10 - bob, TILE - 14, 4);
+
   ctx.fillStyle = '#fbf1c8';
   ctx.fillRect(sx + (walker.facing > 0 ? TILE - 10 : 6), sy + 9 - bob, 4, 4);
+
   ctx.fillStyle = '#d9b45c';
   ctx.fillRect(sx + (walker.facing > 0 ? TILE - 3 : 1), sy + 14 - bob, 2, 6);
 

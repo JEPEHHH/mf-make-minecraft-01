@@ -1,4 +1,4 @@
-// The gate only takes a oneicle from a walker standing on the hero's own head with empty hands and an
+// The gate only takes a oneicle from a walker standing on the hero's own head, with empty hands and an
 // empty book. Everything else, including a block sitting in the doorway, is refused.
 import { MODE_RUN } from './modes.js';
 

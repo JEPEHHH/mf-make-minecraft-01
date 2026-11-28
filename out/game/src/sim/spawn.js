@@ -1,5 +1,5 @@
 // Bringing a spire to life: build the world, wrap its bind rule with the sky test, seat the walker and
-// its tools, then either start a real run or pose the same spire for the title.
+// its tools, then either start a real run or pose the same spire for the title card.
 import { BLANK, CARRIED_TIME, CHASM_HP, COLS, DAY_SECONDS, GLYPH } from '../config.js';
 import { createWalker } from './walker.js';
 import { createSpells } from '../spells.js';
@@ -15,9 +15,10 @@ const HERO_PIGMENT = { slate: 7, ash: 5, clay: 6 };
 export function attachWorld(run, worldSeed, hero) {
   run.world = createWorld(worldSeed);
   run.hero = hero;
-  const legalCell = run.world.canBind;
+
   // On top of the world's own test, a glyph needs clear sky from the ceiling down to it.
-  run.world.canBind = (x, y) => legalCell(x, y) && run.world.clearedAbove(x, y);
+  const worldCanBind = run.world.canBind;
+  run.world.canBind = (x, y) => worldCanBind(x, y) && run.world.clearedAbove(x, y);
 
   const mover = createWalker(hero);
   run.walker = mover.walker;
@@ -33,8 +34,8 @@ export function attachWorld(run, worldSeed, hero) {
   run.lastWord = null;
 }
 
-// A real run: the walker starts on the hero's head holding that pillar's oneicle, with the gate open
-// on the head below it.
+// A real run: the walker starts on the hero's head holding that pillar's oneicle, with the gate open on
+// the head below it.
 export function begin(run, worldSeed, hero, note) {
   run.seed = worldSeed;
   run.time = 0;
@@ -51,6 +52,7 @@ export function begin(run, worldSeed, hero, note) {
   run.swing = 9;
 
   attachWorld(run, worldSeed, hero ?? worldSeed % COLS);
+
   run.walker.hp = CHASM_HP;
   run.walker.y = run.world.groundRow[run.hero] - 1;
   run.walker.carry = true;

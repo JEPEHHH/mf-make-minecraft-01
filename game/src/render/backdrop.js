@@ -8,7 +8,10 @@ const SKY_NIGHT = '#161128';
 const HIGH_STOPS = ['#161626', '#20203a', '#2c2a4c', '#3a3358', '#4a3d63'];
 const HIGH_NIGHT = '#0e0e1c';
 
-const channel = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+// Split a hex colour into its three channels.
+function channel(hex) {
+  return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+}
 
 function mix(from, to, t) {
   const a = channel(from);
@@ -16,13 +19,15 @@ function mix(from, to, t) {
   return `rgb(${a.map((value, index) => Math.round(value + (b[index] - value) * t)).join(',')})`;
 }
 
-// A five-stop ramp, each stop faded in separately so the horizon brightens before the zenith does.
+const clamp01 = (value) => Math.min(1, Math.max(0, value));
+
+// A five-stop ramp; each stop fades in separately, so the horizon brightens before the zenith does.
 function duskRamp(level) {
-  return SKY_STOPS.map((stop, index) => mix(SKY_NIGHT, stop, Math.min(1, Math.max(0, level * 1.35 - index * 0.1))));
+  return SKY_STOPS.map((stop, index) => mix(SKY_NIGHT, stop, clamp01(level * 1.35 - index * 0.1)));
 }
 
 function highRamp(level) {
-  return HIGH_STOPS.map((stop, index) => mix(HIGH_NIGHT, stop, Math.min(1, Math.max(0, level * 1.2 - index * 0.08))));
+  return HIGH_STOPS.map((stop, index) => mix(HIGH_NIGHT, stop, clamp01(level * 1.2 - index * 0.08)));
 }
 
 function bands(ctx, top, bottom, colours) {
@@ -53,6 +58,7 @@ export function drawBackdrop(ctx, level, lift) {
   ctx.beginPath();
   ctx.arc(VIEW_W * 0.78, 54, 70, 0, Math.PI * 2);
   ctx.fill();
+
   ctx.fillStyle = '#fbf3dc';
   ctx.beginPath();
   ctx.arc(VIEW_W * 0.78, 54, 13, 0, Math.PI * 2);
@@ -62,8 +68,10 @@ export function drawBackdrop(ctx, level, lift) {
     const width = 34 + (hash3(tower, 3) % 46);
     const x = (tower * 128 + (hash3(tower, 4) % 60)) % (VIEW_W + 60) - 40;
     const top = 110 + (hash3(tower, 5) % 210);
+
     ctx.fillStyle = 'rgba(8, 7, 18, 0.6)';
     ctx.fillRect(x, top, width, VIEW_H - top);
+
     ctx.fillStyle = 'rgba(255, 236, 190, 0.22)';
     for (let d = top + 12; d < VIEW_H; d += 18) {
       if (hash3(tower, d, 6) % 3 !== 0) ctx.fillRect(x + 6 + (hash3(tower, d) % (width - 12)), d, 4, 3);

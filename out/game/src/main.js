@@ -35,12 +35,15 @@ function onKey(event, down) {
     keys.delete(event.code);
     return;
   }
-  if (run.mode === 'run' && (event.code === 'ArrowLeft' || event.code === 'KeyA')) run.walk(-1);
-  if (run.mode === 'run' && (event.code === 'ArrowRight' || event.code === 'KeyD')) run.walk(1);
-  if (down) openAudio();
+  openAudio();
 }
 
-window.addEventListener('keydown', (event) => onKey(event, true));
+window.addEventListener('keydown', (event) => {
+  if (run.mode === 'run' && (event.code === 'ArrowLeft' || event.code === 'KeyA')) run.walk(-1);
+  if (run.mode === 'run' && (event.code === 'ArrowRight' || event.code === 'KeyD')) run.walk(1);
+  if (run.mode === 'run' && event.code === 'Space' && !event.repeat) run.jump();
+  onKey(event, true);
+});
 window.addEventListener('keyup', (event) => onKey(event, false));
 
 window.addEventListener('pointerdown', (event) => {
@@ -79,7 +82,7 @@ function playShot(name) {
   quietAudio(true);
   if (name === 'title') titleShot(run, TAKES.title.seed);
   else stageShot(run, TAKES[name] ?? TAKES.play);
-  run.setAim({ x: run.hero, y: Math.max(3, run.world.groundRow[run.hero] - 2) });
+  run.setAim({ x: run.hero, y: Math.max(3, run.world.topRow[run.hero] - 2) });
   let painted = 0;
   const frames = () => {
     paintFrame();
@@ -92,19 +95,24 @@ function playShot(name) {
 
 function foreground() {
   run.readBest();
+  const firstSeed = seed;
   let last = performance.now();
   let carry = 0;
+  let started = false;
   function frame(now) {
     requestAnimationFrame(frame);
     carry += Math.min((now - last) / 1000, MAX_FRAME);
     last = now;
     const act = gather();
-    run.input(act);
-    while (carry >= STEP) {
-      run.step(STEP);
-      carry -= STEP;
+    if (started) {
+      run.input(act);
+      while (carry >= STEP) {
+        run.step(STEP);
+        carry -= STEP;
+      }
+      // The walker keeps its carry while it stands: the countdown only runs once it moves on.
+      if (run.walker.carry && run.walker.ground) run.carryClock = Math.max(run.carryClock, 0.1);
     }
-    if (run.walker.carry && run.walker.ground) run.carryClock = Math.max(run.carryClock, 0.1);
     paintFrame();
   }
   requestAnimationFrame(frame);
@@ -120,7 +128,8 @@ if (shot) {
   lastShot = shot;
   playShot(shot);
 } else {
-  run.begin(seed);
+  run.readBest();
+  run.toTitle(seed);
   foreground();
 }
 

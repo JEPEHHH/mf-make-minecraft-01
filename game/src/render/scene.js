@@ -1,5 +1,5 @@
-// The frame factory. It owns the canvas and the light sheet and nothing else: backdrop, baked light, the
-// spire tiles, the light sheet over them, the walker with its embers, and the red hurt wash.
+// The frame factory: it owns the canvas and the light sheet, and nothing else. Backdrop, baked light, the
+// spire tiles, the light sheet over them, the walker with its motes, then the red hurt wash.
 import { ROWS, TILE, VIEW_H, VIEW_W } from '../config.js';
 import { createLightMap } from '../lightmap.js';
 import { drawBackdrop, drawEmbers } from './backdrop.js';

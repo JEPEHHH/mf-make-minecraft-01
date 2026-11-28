@@ -1,7 +1,7 @@
-// The spire's own layers: ceiling slab, stone blocks, written glyphs, drifting oneicles, the walker, and
-// the faint shadows left by the blocks the dusk took.
+// The spire's own layers: the ceiling slab, stone blocks, written glyphs, drifting oneicles, the walker,
+// and the faint shadows the dusk leaves behind.
 import {
-  BLANK, BEDROCK, GLYPH, GLYPH_PALETTE, PILLAR_TINT, PLAYER_GREEN, ROWS, SHARD, TILE,
+  BEDROCK, BLANK, GLYPH, GLYPH_PALETTE, PILLAR_TINT, PLAYER_GREEN, ROWS, SHARD, TILE,
 } from '../config.js';
 import { SHARD_TILE } from '../tileart.js';
 import { hash3 } from '../rng.js';
@@ -10,7 +10,7 @@ const SHARD_INK = ['#a9d9e8', '#8cc6dc', '#6eacc8', '#5490b0', '#3b7494'];
 const GLINT = '#eaf7ff';
 const WARM = '#f0c477';
 
-// shade, face, lid — per pillar kind.
+// shade, face, lid — one row per pillar kind.
 const STONE_SHADES = {
   slate: ['#93a3b6', '#a9b9cc', '#d8e6f2'],
   ash: ['#c9b294', '#dfc8a8', '#f8e7c6'],
@@ -61,7 +61,7 @@ function drawStone(ctx, world, x, y, head) {
   }
 }
 
-// A written glyph: pigmented face, three ink bars, and a bright outline when aimed at.
+// A written glyph: pigmented face, three ink bars, and a bright outline when it is aimed at.
 function drawGlyphTile(ctx, x, y, glyph, aimed) {
   const palette = GLYPH_PALETTE[glyph % GLYPH_PALETTE.length];
   const sx = x * TILE;
@@ -78,7 +78,7 @@ function drawGlyphTile(ctx, x, y, glyph, aimed) {
   ctx.strokeRect(sx + 1.5, sy + 1.5, TILE - 3, TILE - 3);
 }
 
-// A drifting oneicle: one pixel per letter of its grid, with a cool halo behind it.
+// A drifting oneicle: one pixel per letter of its sheet, with a cool halo behind it.
 function drawCrystal(ctx, tick, x, y) {
   const sx = x * TILE;
   const sy = y * TILE + Math.sin(tick / 14 + x) * 2;
@@ -99,7 +99,7 @@ function drawCrystal(ctx, tick, x, y) {
   });
 }
 
-// Every non-blank cell of every standing column, with the dusk shadows over them.
+// Every non-blank cell of every standing column, with the dusk's shadows over them.
 export function drawSpireTiles(ctx, game) {
   const world = game.world;
 
@@ -122,7 +122,7 @@ export function drawSpireTiles(ctx, game) {
       }
     }
 
-    // Every block the dusk took leaves a faint shadow behind it.
+    // Every block the dusk took leaves a faint shadow in its place.
     for (let scar = 0; scar < world.biteCount[x]; scar++) {
       const y = world.groundRow[x] - 1 - scar;
       if (y <= world.topRow[x]) break;

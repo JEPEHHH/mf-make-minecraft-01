@@ -12,7 +12,7 @@ import { advance, attack, breakBlock, headOf, jump, settle, spiral, walk } from 
 import { giveAtGate } from './gate.js';
 import { readBest } from './scoring.js';
 
-// One effect per word. Each reads the live walker and world, exactly like the rest of the run.
+// One effect per word. Each reads the live walker and world, like the rest of the run.
 const WORD_EFFECTS = {
   breach(run) {
     const w = run.walker;
@@ -122,10 +122,12 @@ export function createRun(seed) {
     fx: createParticles(),
   };
 
-  function note(text) {
+  // The run's one line of narration, which the HUD shows while it fades.
+  run.say = function note(text) {
     run.line = text;
     run.lineT = 1.7;
-  }
+  };
+  const note = run.say;
 
   run.begin = (worldSeed, hero) => begin(run, worldSeed, hero, note);
   run.toTitle = (worldSeed) => toTitle(run, worldSeed);
@@ -203,8 +205,6 @@ export function createRun(seed) {
   run.setAim = (cell) => {
     run.aim = cell;
   };
-
-  run.say = note;
 
   // Cast the head word without a jump; the runebook's own controls call this.
   run.use = () => {

@@ -1,6 +1,6 @@
-// The HUD: oneicles home and the day clock on the left, the score at the right, the runebook down the
+// The HUD: oneicles home and the day clock at the left, the score at the right, the runebook down the
 // right edge, and two help lines at the bottom. Every panel is dark parchment with a thin brass edge, so
-// the readout reads as carved into the spire rather than laid over it.
+// the readout feels carved into the spire rather than laid over it.
 import { HERO_COLOUR, VIEW_H, VIEW_W } from './config.js';
 import { drawRunebook } from './runebook.js';
 

@@ -1,33 +1,29 @@
-// The far layer: a dusk gradient split by the stage lift, a pale shaft, the moon, a lit skyline and the
-// drifting embers. Nothing here reads the world, only the clock level and the lift.
+// The far layer: a dusk gradient split by the stage lift, a pale shaft, the moon, a lit skyline, and the
+// drifting embers. It reads the clock level and the lift, never the world.
 import { TILE, VIEW_H, VIEW_W } from '../config.js';
 import { hash3 } from '../rng.js';
 
-const SKY_STOPS = ['#2a1c36', '#57314a', '#8f4a44', '#c47544', '#e5a95e'];
-const SKY_NIGHT = '#161128';
+const DUSK_STOPS = ['#2a1c36', '#57314a', '#8f4a44', '#c47544', '#e5a95e'];
+const DUSK_NIGHT = '#161128';
 const HIGH_STOPS = ['#161626', '#20203a', '#2c2a4c', '#3a3358', '#4a3d63'];
 const HIGH_NIGHT = '#0e0e1c';
 
-// Split a hex colour into its three channels.
-function channel(hex) {
+// A hex colour as three channels.
+function channels(hex) {
   return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 }
 
 function mix(from, to, t) {
-  const a = channel(from);
-  const b = channel(to);
+  const a = channels(from);
+  const b = channels(to);
   return `rgb(${a.map((value, index) => Math.round(value + (b[index] - value) * t)).join(',')})`;
 }
 
 const clamp01 = (value) => Math.min(1, Math.max(0, value));
 
-// A five-stop ramp; each stop fades in separately, so the horizon brightens before the zenith does.
-function duskRamp(level) {
-  return SKY_STOPS.map((stop, index) => mix(SKY_NIGHT, stop, clamp01(level * 1.35 - index * 0.1)));
-}
-
-function highRamp(level) {
-  return HIGH_STOPS.map((stop, index) => mix(HIGH_NIGHT, stop, clamp01(level * 1.2 - index * 0.08)));
+// Each stop of a ramp fades in on its own, so the horizon brightens before the zenith does.
+function ramp(stops, night, level, rate, step) {
+  return stops.map((stop, index) => mix(night, stop, clamp01(level * rate - index * step)));
 }
 
 function bands(ctx, top, bottom, colours) {
@@ -41,8 +37,8 @@ function bands(ctx, top, bottom, colours) {
 // Two ramps split by the stage lift, a pale shaft, a low moon and the lit far skyline.
 export function drawBackdrop(ctx, level, lift) {
   const split = Math.max(0, lift - TILE * 3);
-  bands(ctx, 0, split, highRamp(level));
-  bands(ctx, split, VIEW_H, duskRamp(level));
+  bands(ctx, 0, split, ramp(HIGH_STOPS, HIGH_NIGHT, level, 1.2, 0.08));
+  bands(ctx, split, VIEW_H, ramp(DUSK_STOPS, DUSK_NIGHT, level, 1.35, 0.1));
 
   const shaft = ctx.createRadialGradient(VIEW_W / 2, 0, 20, VIEW_W / 2, 0, VIEW_H * 0.9);
   shaft.addColorStop(0, 'rgba(255, 238, 196, 0.16)');
@@ -79,7 +75,7 @@ export function drawBackdrop(ctx, level, lift) {
   }
 }
 
-// Drifting specks whose position comes from the tick, so they move without any stored particles.
+// Drifting specks placed from the tick alone, so they move without a stored particle list.
 export function drawEmbers(ctx, tick, night) {
   if (night < 0.05) return;
   ctx.globalAlpha = Math.min(1, night);

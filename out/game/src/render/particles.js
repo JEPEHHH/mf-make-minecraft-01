@@ -1,5 +1,5 @@
-// A handful of square motes for feedback: pale dust when the walker finds its feet, and a spray of the
-// glyph's own pigment when a glyph is read. Purely cosmetic, capped, and drawn in stage pixels.
+// A handful of square motes for feedback: pale dust when the walker finds its feet, and a ring of the
+// glyph's own pigment when one is read. Cosmetic, capped, drawn in stage pixels.
 import { TILE } from '../config.js';
 
 const MAX_MOTES = 140;

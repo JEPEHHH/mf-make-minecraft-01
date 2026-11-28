@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sandcipher · the sealed spire</title>
 <style>
+  /* The shrine's palette, named for what each shade is. */
   :root {
-    --void: #070503;
+    --pit: #070503;
     --soot: #0e0a07;
     --stone: #1b140e;
     --frame: #4c3824;
@@ -21,7 +22,7 @@
 
   html {
     height: 100%;
-    background: var(--void);
+    background: var(--pit);
   }
 
   body {
@@ -30,15 +31,15 @@
     overflow: hidden;
     display: grid;
     place-items: center;
-    background:
-      radial-gradient(ellipse at 50% 14%, rgba(126, 84, 42, 0.2), transparent 54%),
-      radial-gradient(ellipse at 50% 108%, #17100a 0%, var(--void) 64%);
     color: var(--bone);
     font-family: 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
     -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(ellipse at 50% 14%, rgba(126, 84, 42, 0.2), transparent 54%),
+      radial-gradient(ellipse at 50% 108%, #17100a 0%, var(--pit) 64%);
   }
 
-  /* A soft vignette settles over the whole shrine, never over the pointer. */
+  /* A soft vignette settles over the shrine, never over the pointer. */
   body::after {
     content: '';
     position: fixed;
@@ -87,23 +88,24 @@
     letter-spacing: 0.5em;
   }
 
+  /* The brass-edged stage: four corner studs, a warm sweep and a stone face. */
   #stage {
     position: relative;
     line-height: 0;
     padding: 8px;
     border: 1px solid var(--frame);
     outline: 1px solid rgba(0, 0, 0, 0.8);
-    background:
+    box-shadow:
+      inset 0 0 0 1px rgba(201, 149, 82, 0.1),
+      0 22px 70px rgba(0, 0, 0, 0.72);
+    background-repeat: no-repeat;
+    background-image:
       radial-gradient(circle at 4px 4px, var(--brass) 0 1.5px, transparent 2px),
       radial-gradient(circle at calc(100% - 4px) 4px, var(--brass) 0 1.5px, transparent 2px),
       radial-gradient(circle at 4px calc(100% - 4px), var(--brass) 0 1.5px, transparent 2px),
       radial-gradient(circle at calc(100% - 4px) calc(100% - 4px), var(--brass) 0 1.5px, transparent 2px),
       linear-gradient(135deg, rgba(201, 149, 82, 0.16), transparent 34%),
       linear-gradient(var(--stone), #100b07);
-    background-repeat: no-repeat;
-    box-shadow:
-      inset 0 0 0 1px rgba(201, 149, 82, 0.1),
-      0 22px 70px rgba(0, 0, 0, 0.72);
   }
 
   /* Keep the 16:10 field whole and leave room for the frame and the legend. */
@@ -129,8 +131,7 @@
     z-index: 4;
     display: grid;
     place-items: center;
-    background:
-      radial-gradient(circle at 50% 45%, #19110b, var(--soot) 68%);
+    background: radial-gradient(circle at 50% 45%, #19110b, var(--soot) 68%);
   }
 
   #loader span {

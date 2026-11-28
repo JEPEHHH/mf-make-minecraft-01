@@ -1,5 +1,5 @@
-// No audio files ship with Sandcipher: every sound is a short oscillator tone or a burst of noise made
-// by the Web Audio API. The context is built on the first key or click, and staged shots mute it.
+// No audio files ship with Sandcipher: every sound is a short oscillator tone or a burst of noise built
+// by the Web Audio API. The context opens on the first key or click, and staged shots mute it.
 let ctx = null;
 let silent = false;
 
@@ -51,7 +51,7 @@ function burst(length, level = 0.05) {
   src.start();
 }
 
-// A little melody: each note starts a gap after the one before it.
+// A small melody: each note begins a gap after the one before it.
 function chime(notes, length, shape, level, gap) {
   notes.forEach((freq, index) => setTimeout(() => tone(freq, length, shape, level), index * gap));
 }

@@ -1,5 +1,5 @@
 // Bringing a spire to life: build the world, wrap its bind rule with the sky test, seat the walker and
-// its tools, then either start a real run or pose the same spire for the title card.
+// its tools, then either start a real run or pose the same spire behind the title card.
 import { BLANK, CARRIED_TIME, CHASM_HP, COLS, DAY_SECONDS, GLYPH } from '../config.js';
 import { createWalker } from './walker.js';
 import { createSpells } from '../spells.js';
@@ -9,28 +9,29 @@ import { createWorld } from './worldgen.js';
 import { MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './modes.js';
 import { giveAtGate } from './gate.js';
 
-// A glyph on the hero's pillar always wears that pillar kind's pigment.
-const HERO_PIGMENT = { slate: 7, ash: 5, clay: 6 };
+// A glyph written on the hero's pillar always wears that pillar kind's pigment.
+const HERO_INK = { slate: 7, ash: 5, clay: 6 };
 
 export function attachWorld(run, worldSeed, hero) {
-  run.world = createWorld(worldSeed);
+  const world = createWorld(worldSeed);
+  run.world = world;
   run.hero = hero;
 
   // On top of the world's own test, a glyph needs clear sky from the ceiling down to it.
-  const worldCanBind = run.world.canBind;
-  run.world.canBind = (x, y) => worldCanBind(x, y) && run.world.clearedAbove(x, y);
+  const worldCanBind = world.canBind;
+  world.canBind = (x, y) => worldCanBind(x, y) && world.clearedAbove(x, y);
 
   const mover = createWalker(hero);
   run.walker = mover.walker;
   run.mover = mover;
-  mover.relink(run.world);
+  mover.relink(world);
 
   run.spells = createSpells(() => run.tick);
-  run.goals = createGoals(run.world, hero);
+  run.goals = createGoals(world, hero);
   run.cam = createCamera();
   run.pan = run.cam.pan(hero);
   run.camX = 0;
-  run.heroKind = run.world.footKinds[hero];
+  run.heroKind = world.footKinds[hero];
   run.lastWord = null;
 }
 
@@ -51,7 +52,7 @@ export function begin(run, worldSeed, hero, note) {
   run.lineT = 0;
   run.swing = 9;
 
-  attachWorld(run, worldSeed, hero ?? worldSeed % COLS);
+  attachWorld(run, worldSeed, hero === undefined ? worldSeed % COLS : hero);
 
   run.walker.hp = CHASM_HP;
   run.walker.y = run.world.groundRow[run.hero] - 1;
@@ -88,6 +89,6 @@ export function scribbleGlyph(run, x, y) {
 
 export function bindGlyph(run, x, y) {
   const glyph = scribbleGlyph(run, x, y);
-  if (x === run.hero) run.world.glyphs[x][y] = HERO_PIGMENT[run.heroKind];
+  if (x === run.hero) run.world.glyphs[x][y] = HERO_INK[run.heroKind];
   return glyph;
 }

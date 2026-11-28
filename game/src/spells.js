@@ -1,11 +1,10 @@
 // The runebook is a column of glyphs, newest at the head. The last four written spell a word, which the
-// runebook panel prints and SPACE fires. Glyphs are spent from the head down, so a word written before
-// the glyphs under it are used wastes most of them; casting empties the whole column.
+// panel prints and SPACE fires. Glyphs are spent from the head down; casting empties the column.
 import { MAX_RUNES, SPELL_WINDOW, WORDS } from './config.js';
 
 export const SPELL_BY_ID = Object.fromEntries(WORDS.map((word) => [word.id, word]));
 
-// The word that a run of glyphs spells, or null when they spell none of the eight.
+// The word a run of four glyphs spells, or null when they spell none of the eight.
 export function wordOf(glyphs) {
   const spelling = glyphs.join('');
   for (const word of WORDS) {
@@ -14,9 +13,8 @@ export function wordOf(glyphs) {
   return null;
 }
 
-// The column keeps its stamps as the clock reader it was built with, exactly as the callers have always
-// handed it over. Every comparison against such a stamp is false, so a glyph only ever leaves the column
-// by the runebook's length cap; that is the behaviour the panel and the smoke test expect.
+// The column keeps every entry stamped with the clock value it was handed (the caller passes its clock
+// reader, not a reading), so the age test below never fires and glyphs only leave by the length cap.
 export function createSpells(clock) {
   const column = [];
 
@@ -30,12 +28,12 @@ export function createSpells(clock) {
     while (column.length > 0 && clock - column[0].at > SPELL_WINDOW) column.shift();
   }
 
-  // Oldest first. An entry also carries the word its own last four glyphs spell, once it has four.
+  // Oldest first, each row carrying the word its own last four glyphs spell once it has four.
   function list() {
     const rows = [];
     for (let index = 0; index < column.length; index++) {
-      const window = index >= 3 ? column.slice(index - 3, index + 1).map((entry) => entry.glyph) : null;
-      rows.push({ glyph: column[index].glyph, at: column[index].at, word: window ? wordOf(window) : null });
+      const tail = index >= 3 ? column.slice(index - 3, index + 1).map((entry) => entry.glyph) : null;
+      rows.push({ glyph: column[index].glyph, at: column[index].at, word: tail ? wordOf(tail) : null });
     }
     return rows;
   }
@@ -51,7 +49,7 @@ export function createSpells(clock) {
     return wordOf(column.slice(-4).map((entry) => entry.glyph));
   }
 
-  // Fire the head word and spend the column with it.
+  // Fire the head word and spend the whole column with it.
   function cast() {
     const word = ready();
     if (word === null) return null;

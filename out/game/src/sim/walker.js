@@ -1,5 +1,5 @@
 // The walker is a one-cell figure perched on a pillar head. It may step one block up or across, carry a
-// block that lands on its head, drop when the block beneath it goes, hop a chasm, and fall one cell at a
+// block that lands on its head, drop when the block beneath it goes, hop a chasm, and fall a cell at a
 // time; a fall of nine cells or more ends the run.
 import { BEDROCK, BLANK, CEIL_ROW, FALL_LETHAL, GRAVITY, ROWS, WALK_SPEED } from '../config.js';
 
@@ -152,7 +152,7 @@ export function createWalker(hero) {
       body.carry = true;
     },
 
-    // Place the walker on a column head without a step; spells use this to teleport it.
+    // Place the walker on a column head without stepping there; spells use this to teleport it.
     snap(world, x) {
       body.x = Math.max(0, Math.min(world.count - 1, x));
       body.y = topOf(world, body.x);

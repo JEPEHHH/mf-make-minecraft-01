@@ -35,7 +35,7 @@ function stagePoint(event) {
   return { x, y, cell: run.cam.toCell(x, y) };
 }
 
-// One key, one action. Space both leaps and confirms, depending on the screen.
+// One key, one action. Space leaps on the field and confirms on a card.
 const KEY_ACTIONS = {
   KeyA: () => run.walk(-1),
   ArrowLeft: () => run.walk(-1),
@@ -48,30 +48,33 @@ const KEY_ACTIONS = {
   KeyP: () => run.input({ pause: true }),
 };
 
-window.addEventListener('keydown', (event) => {
-  if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
-  heldKeys.add(event.code);
-  openAudio();
+function bindInput() {
+  window.addEventListener('keydown', (event) => {
+    if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
+    heldKeys.add(event.code);
+    openAudio();
 
-  if (event.repeat) return;
-  KEY_ACTIONS[event.code]?.();
-});
+    if (event.repeat) return;
+    const act = KEY_ACTIONS[event.code];
+    if (act) act();
+  });
 
-window.addEventListener('keyup', (event) => heldKeys.delete(event.code));
+  window.addEventListener('keyup', (event) => heldKeys.delete(event.code));
 
-window.addEventListener('pointerdown', (event) => {
-  openAudio();
-  const at = stagePoint(event);
-  run.setAim(at.cell);
-  // The button becomes an action number: 1 to read or build, 2 to spiral.
-  if (event.button === 0 || event.button === 2) {
-    pendingClick.button = event.button === 0 ? 1 : 2;
-    pendingClick.cell = at.cell;
-  }
-});
+  window.addEventListener('pointerdown', (event) => {
+    openAudio();
+    const at = stagePoint(event);
+    run.setAim(at.cell);
+    // The button becomes an action number: 1 to read or build, 2 to spiral.
+    if (event.button === 0 || event.button === 2) {
+      pendingClick.button = event.button === 0 ? 1 : 2;
+      pendingClick.cell = at.cell;
+    }
+  });
 
-window.addEventListener('pointermove', (event) => run.setAim(stagePoint(event).cell));
-window.addEventListener('contextmenu', (event) => event.preventDefault());
+  window.addEventListener('pointermove', (event) => run.setAim(stagePoint(event).cell));
+  window.addEventListener('contextmenu', (event) => event.preventDefault());
+}
 
 // Read and clear the pending click, so one press becomes one action.
 function takeClick() {
@@ -136,6 +139,8 @@ document.addEventListener('visibilitychange', () => {
 
 const loader = document.getElementById('loader');
 if (loader) loader.classList.add('gone');
+
+bindInput();
 
 if (shot) {
   playShot(shot);

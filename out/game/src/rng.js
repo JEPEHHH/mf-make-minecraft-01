@@ -1,6 +1,5 @@
-// Deterministic helpers. `mulberry32` is the spire's own generator, so a seed always grows the same
-// pillars; `hash3` is a stateless mix used for per-cell decoration where a generator would be pointless.
-// Nothing in this module reaches for Math.random.
+// The spire's arithmetic: one seeded generator, one stateless cell hash, and a pair of small helpers.
+// A seed always grows the same ten pillars because nothing here touches Math.random.
 
 export function mulberry32(seed) {
   let state = seed >>> 0;
@@ -20,12 +19,12 @@ export function hash3(x, y, z = 0) {
   return (mix ^ (mix >>> 16)) >>> 0;
 }
 
-// Pick from a list with the generator that was handed in, never a global one.
+// One entry of a list, drawn from the generator handed in rather than a global one.
 export function pick(list, random) {
   return list[Math.floor(random() * list.length) % list.length];
 }
 
-// A whole number in [low, high], both ends included.
+// A whole number between low and high, both ends included.
 export function span(random, low, high) {
   return low + Math.floor(random() * (high - low + 1));
 }

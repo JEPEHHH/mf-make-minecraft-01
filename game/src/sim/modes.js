@@ -1,5 +1,5 @@
 // The five screens a run can be in. Kept apart from the loop so the cards and the boot code can ask what
-// mode a run is in without dragging the simulation in with it.
+// mode a run is in without pulling the whole simulation along.
 export const MODE_TITLE = 'title';
 export const MODE_RUN = 'run';
 export const MODE_PAUSE = 'pause';

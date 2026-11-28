@@ -1,5 +1,5 @@
 // The gate only takes a oneicle from a walker standing on the hero's own head, with empty hands and an
-// empty book. Everything else, including a block sitting in the doorway, is refused.
+// empty book. Anything else, a block sitting in the doorway included, is refused.
 import { MODE_RUN } from './modes.js';
 
 export function heldGlyphs(run) {

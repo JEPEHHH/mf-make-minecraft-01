@@ -5,13 +5,13 @@ import { CEIL_ROW, COLS, ROWS, SHARD } from './config.js';
 
 export function createGoals(world, hero) {
   const gate = { door: 0, by: hero };
-  const paidColumns = new Array(COLS).fill(false);
+  const settled = new Array(COLS).fill(false);
   let remaining = COLS;
 
-  // The hero's oneicle starts in the walker's hands, so that column counts as paid from the start.
-  paidColumns[hero] = true;
+  // The hero's own oneicle starts in the walker's hands, so that column counts as paid from the start.
+  settled[hero] = true;
 
-  // The highest pair of open cells under the ceiling in the hero's column, skipping oneicles.
+  // The highest pair of open cells under the ceiling in the hero's column, stepping over oneicles.
   function findDoor() {
     for (let y = world.groundRow[gate.by] - 1; y > CEIL_ROW; y--) {
       if (world.at(gate.by, y) === SHARD) continue;
@@ -22,10 +22,10 @@ export function createGoals(world, hero) {
 
   gate.door = findDoor();
 
-  function gateOpen() {
+  const gateOpen = () => {
     const kind = world.at(gate.by, gate.door);
     return kind === 0 || kind === SHARD;
-  }
+  };
 
   return {
     gate,
@@ -38,30 +38,30 @@ export function createGoals(world, hero) {
 
     gateOpen,
 
-    // Accept the oneicle a walker carried in, when the door is clear and this column still owes one.
+    // Take the oneicle a walker carried in, when the door is clear and this column still owes one.
     pay(walker) {
       const { x, y, carry } = walker;
       const open = gateOpen();
       const atGate = x === gate.by && y === gate.door && carry === false;
-      const heroOwed = paidColumns[gate.by] === false;
+      const heroOwed = settled[gate.by] === false;
       const column = heroOwed ? gate.by : walker.from;
 
-      // Kept for poking at the gate from the console.
+      // Kept so the gate can be poked from the console.
       window.__pay = { open, here: atGate, left: remaining, heroOwed, column, cam: 'v5' };
 
       if (!open) return false;
       if (column === undefined || column < 0 || column >= COLS) return false;
-      if (paidColumns[column] === true && heroOwed === false) return false;
+      if (settled[column] === true && heroOwed === false) return false;
 
-      paidColumns[column] = true;
+      settled[column] = true;
       remaining -= 1;
       walker.carry = false;
       return true;
     },
 
-    paid: (column) => paidColumns[column] === true,
+    paid: (column) => settled[column] === true,
 
-    // A screenshot take opens with most of the spire already won.
+    // A staged take opens with most of the spire already won.
     skip(count) {
       remaining = Math.max(0, remaining - count);
     },

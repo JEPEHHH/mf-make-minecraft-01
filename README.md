@@ -1,7 +1,7 @@
 # Sandcipher
 
 A glyph sandbox inside a sealed spire, played in desktop Chrome with a mouse and a keyboard. Ten
-pillars stand on the cracked bed, each with a oneicle at its top. Blocks you place are glyphs, a glyph
+pillars stand on a cracked bed, each with a oneicle at its top. Blocks you place are glyphs, a glyph
 only takes hold in the light of the sky, and the rune column they leave behind spells words. Carry the
 oneicles home to the gate in your own pillar.
 
@@ -33,12 +33,12 @@ Staged takes for screenshots: `/?shot=title`, `/?shot=play`, `/?shot=spell`, `/?
 
     rm -rf out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-That puts `game/` and `screenshots/` into the output folder and writes `dossier.json` beside them
-with `vendor/makefun-game.ts`, which stays the kit's copy untouched.
+That puts `game/` and `screenshots/` into the output folder and writes `dossier.json` beside them with
+`vendor/makefun-game.ts`, which stays the kit's copy untouched.
 
 ## Layout
 
-- `game/` — the entire game as plain static ES modules; it loads nothing from outside and makes no
+- `game/` — the whole game as plain static ES modules; it loads nothing from outside and makes no
   network request.
 - `screenshots/` — the game's own renders, the cover first by name.
 - `serve.ts` — a loopback-only static server for the game folder.

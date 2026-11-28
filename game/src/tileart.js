@@ -1,7 +1,7 @@
-// Tile art kept as letter grids. The oneicle is a 32 by 32 sheet: 'b' leaves the backdrop alone, 'a' is
-// the crystal body, 'c' its rim, 'd' the cut face and 'e' its single glint. The four smaller sheets
-// (head, body, floor, gate) come from the same seed hashes as before and are exported beside it, so all
-// of the drawing data stays in one module.
+// Tile art kept as letter sheets. The oneicle is 32 by 32: 'b' leaves the backdrop alone, 'a' is the
+// crystal body, 'c' its rim, 'd' the cut face and 'e' the single glint. The four smaller sheets — head,
+// body, floor, gate — are grown from the same seed hashes and cached beside it, so all of the drawing
+// data stays in one module.
 import { hash3 } from './rng.js';
 
 const UP_STROKES = [
@@ -26,48 +26,56 @@ const DOWN_STROKES = [
   'cabcabca',
 ];
 
-const CRYSTAL_GRID = [
-  'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-  'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-  'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-  'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-  'bbbbbbbbbcccccccccccccccbbbbbbbb',
-  'bbbbbbbbcdddddddddddddddcbbbbbbb',
-  'bbbbbbbcdddddddddddddddcbbbbbbbb',
-  'bbbbbbcdddddddddddeeedddcbbbbbbb',
-  'bbbbbddaaaaaaaaaaaaaaaddcbbbbbbb',
-  'bbbbbddaaaaaaaaaaaaaaaddcbbbbbbb',
-  'bbbbbbddaaaaaaaaaaaaaddcbbbbbbbb',
-  'bbbbbbbddaaaaaaaaaaaddcbbbbbbbbb',
-  'bbbbbbbbddaaaaaaaaaddcbbbbbbbbbb',
-  'bbbbbbbbbddaaaaaaaddcbbbbbbbbbbb',
-  'bbbbbbbbbbddaaaaaddcbbbbbbbbbbbb',
-  'bbbbbbbbbbbddaadddcbbbbbbbbbbbbb',
-  'bbbbbbbbbbbbdddddcbbbbbbbbbbbbbb',
-  'bbbbbbbbbbbbcdddcbbbbbbbbbbbbbbb',
-  'bbbbbbbbbbbcdddcbbbbbbbbbbbbbbbb',
-  'bbbbbbbbbbcdddcbbbbbbbbbbbbbbbbb',
-  'bbbbbbbbbcdddcbbbbbbbbbbbbbbbbbb',
-  'bbbbbbbbcdddcbbbbbbbbbbbbbbbbbbb',
-  'bbbbbbbcdddcbbbbbbbbbbbbbbbbbbbb',
-  'bbbbbbcdddcbbbbbbbbbbbbbbbbbbbbb',
-  'bbbbbcdddcbbbbbbbbbbbbbbbbbbbbbb',
-  'bbbbddaaacbbbbbbbbbbbbbbbbbbbbbb',
-  'bbbbbddaccbbbbbbbbbbbbbbbbbbbbbb',
-  'bbbbbbdccbbbbbbbbbbbbbbbbbbbbbbb',
-  'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-  'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-  'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-  'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+// Each row is a run-length stroke: a letter and how many times it repeats.
+const CRYSTAL_STROKES = [
+  'b32', 'b32', 'b32', 'b32',
+  'b9 c15 b8',
+  'b8 c1 d15 c1 b7',
+  'b7 c1 d15 c1 b8',
+  'b6 c1 d11 e3 d3 c1 b7',
+  'b5 d2 a15 d2 c1 b7',
+  'b5 d2 a15 d2 c1 b7',
+  'b6 d2 a13 d2 c1 b8',
+  'b7 d2 a11 d2 c1 b9',
+  'b8 d2 a9 d2 c1 b10',
+  'b9 d2 a7 d2 c1 b11',
+  'b10 d2 a5 d2 c1 b12',
+  'b11 d2 a2 d3 c1 b13',
+  'b12 d5 c1 b14',
+  'b12 c1 d3 c1 b15',
+  'b11 c1 d3 c1 b16',
+  'b10 c1 d3 c1 b17',
+  'b9 c1 d3 c1 b18',
+  'b8 c1 d3 c1 b19',
+  'b7 c1 d3 c1 b20',
+  'b6 c1 d3 c1 b21',
+  'b5 c1 d3 c1 b22',
+  'b4 d2 a3 c1 b22',
+  'b5 d2 a1 c2 b22',
+  'b6 d1 c2 b23',
+  'b32', 'b32', 'b32', 'b32',
 ];
 
-// Walk every cell of a sheet and let the caller pick its letter.
+// Expand one stroke into its row of letters.
+function stroke(text) {
+  let row = '';
+  for (const part of text.split(' ')) {
+    const letter = part[0];
+    const count = Number(part.slice(1));
+    row += letter.repeat(count);
+  }
+  return row;
+}
+
+const CRYSTAL_GRID = CRYSTAL_STROKES.map(stroke);
+
+// Walk a sheet cell by cell and let the caller name each letter.
 function sheet(rowCount, colCount, letterAt) {
   const rows = [];
   for (let y = 0; y < rowCount; y++) {
-    const line = [];
-    for (let x = 0; x < colCount; x++) line.push(letterAt(x, y));
-    rows.push(line.join(''));
+    let line = '';
+    for (let x = 0; x < colCount; x++) line += letterAt(x, y);
+    rows.push(line);
   }
   return rows;
 }

@@ -1,4 +1,4 @@
-// The full-screen cards and the staged take replay. A card is drawn over a real game frame, so a staged
+// The full-screen cards and the staged-take replay. A card is drawn over a real game frame, so a staged
 // screenshot still shows the live spire behind the panel. The stager feeds a shots.json recipe through
 // the actual run rather than faking a board.
 import { HERO_COLOUR, VIEW_H, VIEW_W } from '../config.js';
@@ -10,7 +10,7 @@ const PARCHMENT = '#e7cfab';
 const MUTED = '#a08a6a';
 const INK = '#f0dcbc';
 
-// A dark plate with a brass edge and four bracket ticks.
+// A dark plate with a brass edge and four bracket ticks; returns where its top edge landed.
 function plate(ctx, width = 560, height = 380) {
   const left = (VIEW_W - width) / 2;
   const top = (VIEW_H - height) / 2;
@@ -33,6 +33,7 @@ function plate(ctx, width = 560, height = 380) {
   return { left, top };
 }
 
+// One centred line.
 function caption(ctx, text, y, size, colour = INK, weight = '') {
   ctx.fillStyle = colour;
   ctx.font = `${weight} ${size}px ${FACE}`.trim();
@@ -60,17 +61,20 @@ export function drawTitle(ctx, run) {
 
   ctx.fillStyle = PARCHMENT;
   ctx.font = `17px ${FACE}`;
-  [
+  const pitch = [
     'Ten pillars, ten oneicles, one run.',
     'Dig glyphs, spell words, carry the oneicles home.',
     'If the gate is open the sun pays you: keep its door bare.',
-  ].forEach((line, index) => ctx.fillText(line, VIEW_W / 2, top + 160 + index * 26));
+  ];
+  pitch.forEach((line, index) => ctx.fillText(line, VIEW_W / 2, top + 160 + index * 26));
 
   ctx.fillStyle = MUTED;
   ctx.font = `14px ${FACE}`;
-  ctx.fillText('left click reads a glyph · SPACE forges a word', VIEW_W / 2, top + 250);
-  ctx.fillText('right click spirals a block · a oneicle buys two turns', VIEW_W / 2, top + 274);
-  ctx.fillText('the dusk bites two head blocks every three seconds', VIEW_W / 2, top + 298);
+  [
+    'left click reads a glyph · SPACE forges a word',
+    'right click spirals a block · a oneicle buys two turns',
+    'the dusk bites two head blocks every three seconds',
+  ].forEach((line, index) => ctx.fillText(line, VIEW_W / 2, top + 250 + index * 24));
   divider(ctx, top + 320, 360);
 
   ctx.fillStyle = HERO_COLOUR;
@@ -114,10 +118,22 @@ export function drawLost(ctx, run) {
 }
 
 export function drawCard(ctx, run) {
-  if (run.mode === MODE_TITLE) drawTitle(ctx, run);
-  else if (run.mode === MODE_PAUSE) drawPause(ctx);
-  else if (run.mode === MODE_WIN) drawWin(ctx, run);
-  else if (run.mode === MODE_LOST) drawLost(ctx, run);
+  switch (run.mode) {
+    case MODE_TITLE:
+      drawTitle(ctx, run);
+      break;
+    case MODE_PAUSE:
+      drawPause(ctx);
+      break;
+    case MODE_WIN:
+      drawWin(ctx, run);
+      break;
+    case MODE_LOST:
+      drawLost(ctx, run);
+      break;
+    default:
+      break;
+  }
 }
 
 // Read an "x:y,x:y" list into number pairs, ignoring anything malformed.
@@ -128,10 +144,10 @@ function coordinatePairs(text) {
     .map((pair) => pair.split(':').map(Number));
 }
 
-// Replay a take: seed and hero, glyphs, digs, placements, then stand the walker over the hero's head
-// and settle it. Nothing outside the grid is applied.
+// Replay a take: seed and hero, glyphs, digs, placements, then stand the walker over the hero's head and
+// settle it. Nothing outside the grid is applied.
 export function stageShot(run, take) {
-  const runes = (take.runes ?? '').split('').filter((digit) => /^\d$/.test(digit));
+  const glyphs = (take.runes ?? '').split('').filter((digit) => /^\d$/.test(digit));
   run.begin(take.seed, take.hero);
 
   const inside = (x, y) => run.world.inBounds(x, y);
@@ -139,7 +155,7 @@ export function stageShot(run, take) {
   // Seven oneicles are already home, so the shot reads as a run in progress.
   run.goals.skip(7);
 
-  for (const digit of runes) run.spells.write(Number(digit));
+  for (const digit of glyphs) run.spells.write(Number(digit));
   for (const [x, y] of coordinatePairs(take.digs)) {
     if (inside(x, y) && run.world.canCut(x, y)) run.dig(x, y);
   }

@@ -1,5 +1,5 @@
 // Score and storage. A won run scores glyphs read minus blocks spent, plus a flat finish bonus; the best
-// is written to local storage when it beats the old one, and a lost run only changes the mode.
+// goes to local storage when it beats the old one, and a lost run only changes the mode.
 import { BEST_KEY } from '../config.js';
 import { MODE_LOST, MODE_WIN } from './modes.js';
 import { sound } from '../audio.js';

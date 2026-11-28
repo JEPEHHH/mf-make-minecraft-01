@@ -1,6 +1,6 @@
-// Seeded spire generation. Every column is sketched first (ceiling, ground, supports, floating stack),
-// then laid into the grid, and finally carved back to its grave. The sketch draws from the seeded stream
-// in the same order every time, which is what makes a given seed always grow the same spire.
+// Seeded spire generation. Each column is sketched first (ceiling, ground, supports, sky stack), then
+// laid into the grid, then carved back to its grave. The sketch draws from the seeded stream in the same
+// order every time, which is what makes one seed always grow one spire.
 import {
   BEDROCK, BLANK, CEIL_ROW, COLS, FLOOR_ROWS, GLYPH, GRAVE_TURNS, GRIND_LIMIT,
   POCKET_MAX, POCKET_MIN, ROWS, SCAR_GRACE, SHARD,
@@ -27,7 +27,7 @@ function chooseSupports(foot, random) {
   return chosen;
 }
 
-// All of the seeded decisions for one shaft, in the order they have always been drawn.
+// Every seeded decision for one shaft, in the order it has always been drawn.
 function sketchShaft(random, foot) {
   const ceiling = span(random, 15, 18);
   const ground = ceiling + span(random, 12, 14);
@@ -152,7 +152,7 @@ export function createWorld(seed) {
   }
 
   // Dusk takes the highest body block of a column. Hitting the grave line scars the whole shaft through;
-  // written glyphs and oneicles are skipped rather than eaten.
+  // written glyphs and oneicles are stepped over rather than eaten.
   function bite(x) {
     if (!ground[x]) return 'lost';
     if (chasms[x]) return 'scared';

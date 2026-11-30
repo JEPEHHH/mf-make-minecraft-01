@@ -1,7 +1,7 @@
 // The full-screen cards and the staged-take replay. A card is drawn over a real game frame, so even a
 // staged screenshot shows the live spire behind the panel. The stager feeds a shots.json recipe through
 // the actual run rather than faking a board.
-import { HERO_COLOUR, VIEW_H, VIEW_W } from '../config.js';
+import { COLS, HERO_COLOUR, STEP, VIEW_H, VIEW_W } from '../config.js';
 import { MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './modes.js';
 
 const FACE = '"Palatino Linotype", Palatino, Georgia, serif';
@@ -49,30 +49,51 @@ function divider(ctx, y, width = 300) {
 }
 
 export function drawTitle(ctx, run) {
-  const top = frame(ctx, 620, 404);
+  // The plate hangs from the vault above, so the spire's own foot stays in view underneath it.
+  const width = 700;
+  const height = 300;
+  const left = (VIEW_W - width) / 2;
 
-  print(ctx, 'a glyph sandbox in the sealed spire', top + 34, 13, BRASS);
-  print(ctx, 'SANDCIPHER', top + 104, 62, HERO_COLOUR, 'bold');
-  divider(ctx, top + 124, 360);
+  const plate = ctx.createLinearGradient(0, 0, 0, height + 24);
+  plate.addColorStop(0, 'rgba(10, 7, 5, 0.9)');
+  plate.addColorStop(1, 'rgba(10, 7, 5, 0.55)');
+  ctx.fillStyle = plate;
+  ctx.fillRect(left, 0, width, height + 24);
+
+  ctx.strokeStyle = BRASS;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(left + 1, 1, width - 2, height - 2);
+
+  ctx.fillStyle = BRASS;
+  for (const [cx, cy] of [[left + 8, 8], [left + width - 22, 8], [left + 8, height - 22], [left + width - 22, height - 22]]) {
+    ctx.fillRect(cx, cy, 14, 2);
+    ctx.fillRect(cx, cy, 2, 14);
+  }
+
+  const top = 0;
+
+  print(ctx, 'a glyph sandbox in the sealed spire', top + 30, 13, BRASS);
+  print(ctx, 'SANDCIPHER', top + 94, 60, HERO_COLOUR, 'bold');
+  divider(ctx, top + 112, 360);
 
   const pitch = [
-    'Ten pillars, ten oneicles, one run.',
-    'Dig glyphs, spell words, carry the oneicles home.',
-    'If the gate is open the sun pays you: keep its door bare.',
+    'Ten pillars. Each summit holds a oneicle.',
+    'The dusk eats two summits every three seconds.',
+    'Build on your own head and your gate shuts.',
   ];
-  pitch.forEach((sentence, index) => print(ctx, sentence, top + 160 + index * 26, 17, PARCHMENT));
+  pitch.forEach((sentence, index) => print(ctx, sentence, top + 144 + index * 24, 17, PARCHMENT));
 
   const rules = [
-    'left click reads a glyph · SPACE forges a word',
-    'right click spirals a block · a oneicle buys two turns',
-    'the dusk bites two head blocks every three seconds',
+    'right click spirals a summit · SPACE spells with four glyphs',
+    'a oneicle pays only at a bare gate',
+    'dig past a scar and the whole column drops into the void',
   ];
-  rules.forEach((sentence, index) => print(ctx, sentence, top + 250 + index * 24, 14, MUTED));
-  divider(ctx, top + 320, 360);
+  rules.forEach((sentence, index) => print(ctx, sentence, top + 218 + index * 21, 13, MUTED));
+  divider(ctx, top + 274, 360);
 
-  print(ctx, 'click or press SPACE to open the spire', top + 352, 20, HERO_COLOUR, 'bold');
+  print(ctx, 'click or press SPACE to open the spire', top + 290 + 8, 20, HERO_COLOUR, 'bold');
 
-  if (run.best > 0) print(ctx, `best score ${run.best}`, top + 384, 14, MUTED);
+  if (run.best > 0) print(ctx, `best score ${run.best}`, VIEW_H - 26, 14, PARCHMENT);
 }
 
 export function drawPause(ctx) {
@@ -130,7 +151,8 @@ function parsePairs(text) {
 }
 
 // Replay a take: seed and hero, glyphs, digs, placements, then stand the walker over the hero's head and
-// settle it. Nothing outside the grid is applied.
+// settle it. Nothing outside the grid is applied. `eyes` aims the last placement, `pose` sets the facing,
+// `swing` unpauses the hammer and `bite` arms the dusk's next bite.
 export function stageShot(run, take) {
   const glyphs = (take.runes ?? '').split('').filter((digit) => /^\d$/.test(digit));
   run.begin(take.seed, take.hero);
@@ -150,14 +172,26 @@ export function stageShot(run, take) {
     if (inside(x, y) && run.world.canBind(x, y)) run.bind(x, y);
   }
 
+  // Sprigs: glyphs the walker bound into the air above other summits.
+  for (const [x, y] of parsePairs(take.sprigs)) {
+    if (inside(x, y) && run.world.canBind(x, y)) run.bind(x, y);
+  }
+
+  const eyes = parsePairs(take.eyes);
+  if (eyes.length > 0) run.setAim({ x: eyes[0][0], y: eyes[0][1] });
+
   // Stand the walker in the thick of it, above the hero's head, with the gate there.
   run.walker.y = run.world.topRow[take.hero] - 1;
   run.walker.ground = true;
-  run.goals.gate.door = run.walker.y;
+  run.goals.gate.door = (take.gatesTo ?? run.hero) === run.hero ? run.walker.y : run.goals.door();
   run.settle();
   run.mode = MODE_RUN;
-  run.swing = 0.2;
+  run.swing = take.swing ? 0.2 : 9;
+  run.walker.carry = Boolean(take.carry);
+  run.walker.facing = take.facing ?? 1;
   run.setAim(null);
+
+  if (take.bite !== undefined) run.bite = { x: take.bite, y: run.world.topRow[take.bite], at: 0 };
   if (take.line) run.say(take.line);
 
   if (take.lost) {
@@ -171,7 +205,20 @@ export function stageShot(run, take) {
 }
 
 export function titleShot(run, seed) {
-  run.toTitle(seed);
+  run.begin(seed, seed % COLS);
+
+  // The cover is a spire mid-dusk: two arms already reaching, the walker at the foot of the gate.
+  run.tick = 240;
+  run.night = 0.55;
+  run.grind = 1.4;
+  run.bite = { x: 2, y: run.world.topRow[2], at: 0 };
+  run.walker.facing = 1;
+
+  // A few small heads are already spent, so the scars and the blooms both read on the cover.
+  for (const column of [4, 7]) run.world.bite(column);
+
+  for (let frame = 0; frame < 24; frame++) run.step(STEP);
+
   run.setAim(null);
   run.mode = MODE_TITLE;
   return run;

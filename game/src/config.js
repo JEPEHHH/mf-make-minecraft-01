@@ -23,6 +23,9 @@ export const GUTTER = 45;
 export const MARGIN = 20;
 export const STEP_SECONDS = 0.075;
 
+// Settles every staged take lands on the ground on, so two renders of one commit are the same bytes.
+export const SETTLE_FRAMES = 18;
+
 // --- what a cell can hold --------------------------------------------------------------------------
 export const BLANK = 0;
 export const BEDROCK = 1;
@@ -46,6 +49,13 @@ export const GLYPH_PALETTE = [
 
 export const PILLAR_TINT = '#8a7355';
 export const PLAYER_GREEN = '#d8e36a';
+
+// The spire's four lit glyphs keep a colour of their own; a runebook column reads them left to right.
+export const RUNE_INK = ['#ff6f91', '#ffd166', '#57e0d0', '#c79bff'];
+
+// The dusk's own colour, used for the bite, the shoulder glow and the bloom it leaves on a head.
+export const BLOOM = '#ff4f5e';
+export const BLOOM_PALE = '#ffb0a0';
 
 // --- words -----------------------------------------------------------------------------------------
 // Each word names the spelling it needs, the spare glyphs it burns, and one line of help.
@@ -105,10 +115,15 @@ export const TAKES = {
   play: {
     seed: 31,
     hero: 4,
-    digs: '6:19,6:20,6:21,5:18,5:19,5:20,5:21,5:22',
-    places: '4:27,4:26,4:25',
+    digs: '6:19,6:20,6:21,6:22,5:26,5:22,4:26,4:25',
+    places: '4:27,4:26',
     runes: '0121',
-    line: 'Mend: the gate pillar is lifted back out of its pile',
+    carry: true,
+    facing: -1,
+    swing: true,
+    bite: 3,
+    sprigs: '6:24,5:23,9:25,2:23,8:24,6:23',
+    line: 'a block over your own gate: it is shut, the dusk is already on pillar 4',
   },
 
   spell: {

@@ -4,19 +4,17 @@ import { GLYPH_PALETTE, RUNE_TIME, VIEW_W } from './config.js';
 import { wordOf } from './spells.js';
 
 const FACE = '"Palatino Linotype", Palatino, Georgia, serif';
-const SHEET = 'rgba(16, 11, 8, 0.74)';
-const FAINT = '#8d7a5f';
-const INK = '#f0dcbc';
-const GLOW = '#a98bd6';
-const HEAD_MARK = '#f0c477';
+const SHEET = 'rgba(10, 7, 6, 0.84)';
+const FAINT = '#a7946f';
+const INK = '#f6e6c6';
+const GLOW = '#b79be0';
+const HEAD_MARK = '#f6c477';
 
 // The panel box, and every row measured off its top edge.
-const BOX = { x: VIEW_W - 218, y: 246, w: 196, h: 236 };
-const LIST_TOP = BOX.y + 52;
-const LIST_STEP = 18;
-const STRIP_Y = BOX.y + 200;
-const BAR_Y = BOX.y + 194;
-const INNER = BOX.x + 12;
+const BOX = { x: VIEW_W - 220, y: 52, w: 204, h: 288 };
+const LIST_TOP = BOX.y + 70;
+const LIST_STEP = 27;
+const INNER = BOX.x + 14;
 
 // Set the panel's face at one size, with an optional weight.
 function face(ctx, size, weight = '') {
@@ -27,11 +25,11 @@ function heading(ctx) {
   ctx.textAlign = 'left';
   ctx.fillStyle = FAINT;
 
-  face(ctx, 13);
-  ctx.fillText('runebook', INNER, BOX.y + 22);
+  face(ctx, 16);
+  ctx.fillText('runebook', INNER, BOX.y + 28);
 
-  face(ctx, 11);
-  ctx.fillText('four glyphs on the head, SPACE', INNER, BOX.y + 39);
+  face(ctx, 13);
+  ctx.fillText('four glyphs make a word', INNER, BOX.y + 48);
 }
 
 // One column entry: a pigment chip cut with two ink bars, then the word it completes.
@@ -39,28 +37,35 @@ function entry(ctx, rune, rowY, isHead) {
   const { tint, ink } = GLYPH_PALETTE[rune.glyph % GLYPH_PALETTE.length];
 
   ctx.fillStyle = tint;
-  ctx.fillRect(INNER, rowY, 15, 13);
+  ctx.fillRect(INNER, rowY, 20, 18);
 
   ctx.fillStyle = ink;
-  ctx.fillRect(INNER + 4, rowY + 4, 7, 2);
-  ctx.fillRect(INNER + 4, rowY + 8, 7, 2);
+  ctx.fillRect(INNER + 5, rowY + 5, 10, 3);
+  ctx.fillRect(INNER + 5, rowY + 11, 10, 3);
 
   if (rune.word) {
     ctx.fillStyle = INK;
-    face(ctx, 13, 'bold');
-    ctx.fillText(`${rune.word.label} ${rune.word.cost}`, BOX.x + 34, rowY + 12);
+    face(ctx, 16, 'bold');
+    ctx.fillText(`${rune.word.label} ${rune.word.cost}`, INNER + 28, rowY + 15);
   }
 
   if (isHead) {
     ctx.strokeStyle = HEAD_MARK;
     ctx.lineWidth = 2;
-    ctx.strokeRect(INNER - 1, rowY - 1, 17, 15);
+    ctx.strokeRect(INNER - 2, rowY - 2, 24, 22);
   }
 }
 
 // The head four as a row of pigments, with the word they would fire.
 function headStrip(ctx, run, runes) {
-  if (runes.length === 0) return;
+  const stripY = BOX.y + BOX.h - 54;
+
+  if (runes.length === 0) {
+    ctx.fillStyle = FAINT;
+    face(ctx, 15);
+    ctx.fillText('empty, read a glyph', INNER, LIST_TOP + 15);
+    return;
+  }
 
   const headFour = runes.slice(-4);
   const spelled = headFour.length === 4 ? wordOf(headFour.map((rune) => rune.glyph)) : null;
@@ -68,24 +73,24 @@ function headStrip(ctx, run, runes) {
 
   headFour.forEach((rune, index) => {
     ctx.fillStyle = GLYPH_PALETTE[rune.glyph % GLYPH_PALETTE.length].tint;
-    ctx.fillRect(INNER + index * 20, STRIP_Y, 17, 9);
+    ctx.fillRect(INNER + index * 26, stripY, 22, 12);
   });
 
   ctx.fillStyle = shown ? INK : FAINT;
-  face(ctx, 12);
-  ctx.fillText(shown ? shown.label : 'no word on the head', INNER, BOX.y + 228);
+  face(ctx, 16, shown ? 'bold' : '');
+  ctx.fillText(shown ? shown.label.toUpperCase() : 'no word on the head', INNER, stripY + 34);
 }
 
 // A slim bar showing how long the newest glyph has left.
 function lifeBar(ctx, run, latest) {
   const life = latest ? Math.max(0, RUNE_TIME - (run.tick - latest.at) / 60) : 0;
-  const span = BOX.w - 24;
+  const span = BOX.w - 28;
 
   ctx.fillStyle = '#3a2b22';
-  ctx.fillRect(INNER, BAR_Y, span, 4);
+  ctx.fillRect(INNER, BOX.y + BOX.h - 70, span, 5);
 
   ctx.fillStyle = GLOW;
-  ctx.fillRect(INNER, BAR_Y, span * (life / RUNE_TIME), 4);
+  ctx.fillRect(INNER, BOX.y + BOX.h - 70, span * (life / RUNE_TIME), 5);
 }
 
 export function drawRunebook(ctx, run) {
@@ -96,18 +101,15 @@ export function drawRunebook(ctx, run) {
   ctx.lineWidth = 2;
   ctx.strokeRect(BOX.x + 1, BOX.y + 1, BOX.w - 2, BOX.h - 2);
 
+  ctx.fillStyle = GLOW;
+  ctx.fillRect(BOX.x + 8, BOX.y, 5, 4);
+
   heading(ctx);
 
   const runes = run.spells.list();
 
-  if (runes.length === 0) {
-    ctx.fillStyle = FAINT;
-    face(ctx, 13);
-    ctx.fillText('empty, read a glyph', INNER, BOX.y + 66);
-  }
-
-  // Only the newest eight entries fit the panel.
-  const first = Math.max(0, runes.length - 8);
+  // Only the newest seven entries fit the panel.
+  const first = Math.max(0, runes.length - 7);
   let rowY = LIST_TOP;
 
   for (let index = first; index < runes.length; index++) {
@@ -115,6 +117,6 @@ export function drawRunebook(ctx, run) {
     rowY += LIST_STEP;
   }
 
-  headStrip(ctx, run, runes);
   lifeBar(ctx, run, runes[runes.length - 1]);
+  headStrip(ctx, run, runes);
 }

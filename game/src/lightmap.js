@@ -3,7 +3,7 @@
 // The sheet is repainted once a frame and then stretched over the stage.
 import { LIGHT_CAP, LIGHT_LAMP, SHARD } from './config.js';
 
-const FLOOR_SHADE = 0.6;
+const FLOOR_SHADE = 0.34;
 
 export function createLightMap(cols, rows) {
   const sheet = document.createElement('canvas');
@@ -34,10 +34,10 @@ export function createLightMap(cols, rows) {
   function shadePixel(x, y, shade) {
     const depth = shade / LIGHT_CAP;
 
-    pen.fillStyle = `rgba(255, 244, 214, ${0.2 * (1 - depth)})`;
+    pen.fillStyle = `rgba(255, 236, 200, ${0.26 * (1 - depth)})`;
     pen.fillRect(x, y, 1, 1);
 
-    pen.fillStyle = `rgba(9, 5, 3, ${depth * FLOOR_SHADE})`;
+    pen.fillStyle = `rgba(8, 5, 12, ${depth * FLOOR_SHADE})`;
     pen.fillRect(x, y, 1, 1);
   }
 

@@ -2,7 +2,7 @@
 // conversions the pointer code needs.
 import { TILE } from './config.js';
 
-const GUTTER_LEFT = 300;
+const GUTTER_LEFT = 226;
 
 export const GUTTER = GUTTER_LEFT;
 

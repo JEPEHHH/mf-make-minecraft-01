@@ -109,12 +109,33 @@
       linear-gradient(var(--stone), #100b07);
   }
 
-  /* The field keeps its 16:10 shape and leaves room for the frame and the legend. */
+  /* A short window keeps the stage pinned to the tallest shape it can be without letterboxing. */
+  @media (max-height: 720px) {
+    .lintel {
+      display: none;
+    }
+
+    .shrine {
+      gap: 8px;
+    }
+  }
+
+  @media (max-height: 620px) {
+    .legend {
+      display: none;
+    }
+
+    .shrine {
+      gap: 0;
+    }
+  }
+
+  /* The field keeps its 3:2 shape and leaves room for the frame and the legend. */
   #view {
     display: block;
-    width: min(960px, calc(100vw - 64px), max(320px, calc((100vh - 120px) * 1.6)));
+    width: min(960px, calc(100vw - 64px), max(320px, calc((100vh - 40px) * 1.5)));
     height: auto;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 3 / 2;
     background: var(--soot);
     image-rendering: pixelated;
     cursor: crosshair;
@@ -197,7 +218,7 @@
   </div>
 
   <section id="stage" aria-label="Sandcipher game stage">
-    <canvas id="view" width="960" height="600" role="img"
+    <canvas id="view" width="960" height="640" role="img"
       aria-label="Sandcipher: a glyph sandbox under a sealed spire. Read glyphs, carry oneicles home before the dusk takes every head."></canvas>
     <div id="loader" role="status">
       <span>opening the spire</span>

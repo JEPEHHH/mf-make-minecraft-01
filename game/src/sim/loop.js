@@ -146,10 +146,13 @@ export function createRun(seed) {
     aim: null,
     binds: 0,
     pan: 0,
+    victim: '',
     camX: 0,
     lastWord: null,
     fx: createParticles(),
   };
+
+  run.bite = null;
 
   // The run's one line of narration, which the HUD shows while it fades.
   function note(text) {

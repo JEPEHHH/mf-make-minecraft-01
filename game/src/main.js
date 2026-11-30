@@ -1,7 +1,7 @@
 // Entry point. It takes the canvas, turns pointer and key events into a tiny action record, advances the
 // run in fixed 1/60 s steps, and paints the result. Opening the page with `?shot=` replays a staged take,
 // paints two frames, then signals the screenshot runner through `window.__shotReady`.
-import { STEP, TAKES, VIEW_H, VIEW_W } from './config.js';
+import { STEP, SETTLE_FRAMES, TAKES, VIEW_H, VIEW_W } from './config.js';
 import { createRun } from './sim/loop.js';
 import { MODE_LOST, MODE_PAUSE, MODE_RUN, MODE_TITLE, MODE_WIN } from './sim/modes.js';
 import { createPaint } from './render/scene.js';
@@ -101,6 +101,15 @@ function takeClick() {
 }
 
 function paintFrame() {
+  // The stage is 960x640 stage pixels; the canvas takes whatever the served page gives it.
+  const width = canvas.parentElement.clientWidth;
+  const height = canvas.parentElement.clientHeight;
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  run.scale = width / VIEW_W;
+
   paint.drawFrame(run);
 
   if (run.mode === MODE_RUN) drawHud(paint.ctx, run);
@@ -109,12 +118,26 @@ function paintFrame() {
   window.__ready = !shotName;
 }
 
-// Stage a take from shots.json: the run performs the recipe and the stage paints its real frame.
+// A live keyboard press can land between two staged paints; the runner asks for one more frame instead.
+function repaint() {
+  paintFrame();
+  window.__shotReady = true;
+}
+
+window.__shotRepaint = repaint;
+
+// Stage a take from shots.json: the run performs the recipe, the walker settles onto its bed in whole
+// fixed steps, then the stage paints its real frame. The falling and landing are the ones a player sees:
+// blocks break under the hammer and the walker drops the blocks it holds into the gap.
 function playShot(name) {
   quietAudio(true);
 
   if (name === 'title') titleShot(run, TAKES.title.seed);
-  else stageShot(run, TAKES[name] ?? TAKES.play);
+  else {
+    stageShot(run, TAKES[name] ?? TAKES.play);
+
+    for (let frame = 0; frame < SETTLE_FRAMES; frame++) run.step(STEP);
+  }
 
   const head = run.world.topRow[run.hero];
   run.setAim({ x: run.hero, y: Math.max(3, head - 2) });

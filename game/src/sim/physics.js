@@ -177,6 +177,9 @@ export function dayClock(run, dt, note) {
 
     if (result === 'scared') note(`pillar ${column + 1} is scarred through`);
     else if (result === 'ground') note(`dusk: the top of pillar ${column + 1} falls`);
+
+    // The arm reaching for that head, for the painter to show while the clock runs down again.
+    run.bite = { x: column, y: run.world.topRow[column], at: run.time };
   }
 }
 

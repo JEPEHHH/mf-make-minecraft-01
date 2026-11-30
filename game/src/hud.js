@@ -1,24 +1,32 @@
-// The HUD: the oneicle tally and day clock on the left, the score on the right, the runebook down the
-// right edge, and two help lines at the bottom. Every panel is dark parchment with a thin brass edge, so
-// the readout feels carved into the spire rather than laid over it.
-import { HERO_COLOUR, VIEW_H, VIEW_W } from './config.js';
+// The HUD: the oneicle tally and the dusk clock down the left gutter, the run against the clock along the
+// top, the score under the tally, the runebook down the right edge, and two help lines at the bottom.
+// Every panel is dark parchment with a thin brass edge, so the readout feels carved into the spire.
+import { DAY_SECONDS, DUSK_SECONDS, HERO_COLOUR, VIEW_H, VIEW_W } from './config.js';
 import { drawRunebook } from './runebook.js';
 
 const FACE = '"Palatino Linotype", Palatino, Georgia, serif';
-const INK = '#f0dcbc';
-const DIM = '#8d7a5f';
-const CARD = 'rgba(16, 11, 8, 0.72)';
-const BRASS = '#d9ab63';
-const UNLIT = 'rgba(240, 220, 188, 0.2)';
+const INK = '#f6e6c6';
+const DIM = '#a7946f';
+const CARD = 'rgba(10, 7, 6, 0.84)';
+const BRASS = '#e0b56c';
+const UNLIT = 'rgba(246, 230, 198, 0.22)';
 const TROUGH = '#2b1f16';
 const DAYLIGHT = '#e0a54f';
-const DUSK = '#c0452f';
+const DUSK = '#ff5c62';
+
+// The left gutter and the top band the panels live in; the field itself stays clear.
+const LEFT = 16;
+const WIDTH = 192;
+const RUNEBOOK_LEFT = VIEW_W - 230;
 
 // Draw one string in the HUD face, left-aligned wherever it stands.
 function write(ctx, value, x, y, size, colour, weight = '') {
+  ctx.save();
+  ctx.textAlign = 'left';
   ctx.fillStyle = colour;
   ctx.font = `${weight} ${size}px ${FACE}`.trim();
   ctx.fillText(value, x, y);
+  ctx.restore();
 }
 
 // A dark plate with a brass edge and a small brass tab on its top edge.
@@ -31,55 +39,71 @@ function plate(ctx, x, y, width, height, accent) {
   ctx.strokeRect(x + 1, y + 1, width - 2, height - 2);
 
   ctx.fillStyle = accent;
-  ctx.fillRect(x + 6, y, 4, 3);
+  ctx.fillRect(x + 6, y, 4, 4);
 }
 
-// The tally panel: oneicles home, a lit square per pillar, and the daylight bar.
+// A thin bar: a dark trough filled to `part` of its width.
+function bar(ctx, x, y, width, height, fill, part) {
+  ctx.fillStyle = TROUGH;
+  ctx.fillRect(x, y, width, height);
+
+  ctx.fillStyle = fill;
+  ctx.fillRect(x, y, width * Math.max(0, Math.min(1, part)), height);
+}
+
+// The tally: oneicles home, a lit square per pillar, and the bar toward the next dusk.
 function oneicles(ctx, run) {
-  plate(ctx, 18, 16, 250, 108, BRASS);
-  write(ctx, 'oneicles home', 30, 38, 13, DIM);
+  plate(ctx, LEFT, 40, WIDTH, 132, BRASS);
+  write(ctx, 'oneicles home', LEFT + 12, 62, 15, DIM);
 
   const home = run.goals.total - run.goals.remaining;
-  write(ctx, `${home} / ${run.goals.total}`, 30, 68, 28, INK, 'bold');
+  write(ctx, `${home} / ${run.goals.total}`, LEFT + 12, 98, 34, INK, 'bold');
 
   // One square per pillar, filled from the left as the oneicles come home.
   for (let pillar = 0; pillar < run.goals.total; pillar++) {
     ctx.fillStyle = pillar < home ? HERO_COLOUR : UNLIT;
-    ctx.fillRect(30 + pillar * 21, 80, 14, 14);
+    ctx.fillRect(LEFT + 12 + (pillar % 5) * 24, 110 + Math.floor(pillar / 5) * 20, 18, 15);
   }
 
-  const sun = Math.max(0, Math.min(1, run.grind / 31));
-  ctx.fillStyle = TROUGH;
-  ctx.fillRect(30, 104, 150, 9);
+  const untilDusk = Math.max(0, Math.min(1, run.grind / (DUSK_SECONDS + DAY_SECONDS / 2)));
+  bar(ctx, LEFT + 12, 154, WIDTH - 24, 8, untilDusk > 0.34 ? DAYLIGHT : DUSK, untilDusk);
 
-  ctx.fillStyle = sun > 0.4 ? DAYLIGHT : DUSK;
-  ctx.fillRect(30, 104, 150 * sun, 9);
-
-  const mood = sun > 0.4 ? 'daylight, heads grind at dusk' : 'dusk, two heads fall';
-  write(ctx, mood, 30, 129, 12, DIM);
+  write(ctx, untilDusk > 0.34 ? 'dusk in' : 'dusk, two heads', LEFT + 12, 176, 14, DIM);
 }
 
-// The running score, at the top right.
+// The running score, under the tally.
 function score(ctx, run) {
-  const left = VIEW_W - 196;
-  plate(ctx, left, 16, 174, 76, HERO_COLOUR);
-  write(ctx, 'score', VIEW_W - 182, 38, 13, DIM);
+  plate(ctx, LEFT, 182, WIDTH, 78, HERO_COLOUR);
+  write(ctx, 'score', LEFT + 12, 204, 15, DIM);
 
   const value = Math.max(0, run.runed * 3 - run.spent + Math.round(run.goals.remaining * 4));
-  write(ctx, String(value), VIEW_W - 182, 72, 30, INK, 'bold');
+  write(ctx, String(value), LEFT + 12, 244, 34, INK, 'bold');
+}
+
+// The run against the clock, along the top between the tally and the score.
+function clock(ctx, run) {
+  const left = 224;
+  const width = RUNEBOOK_LEFT - left - 16;
+
+  plate(ctx, left, 8, width, 34, DUSK);
+  write(ctx, 'SPIRE III · THE SEALED ROUND', left + 12, 30, 14, BRASS);
+
+  const minutes = Math.floor(run.time / 60);
+  const seconds = String(Math.floor(run.time % 60)).padStart(2, '0');
+  write(ctx, `time ${minutes}:${seconds}`, left + width - 92, 30, 14, INK);
 }
 
 // What the walker holds, and what each button does.
 function controls(ctx, walker) {
-  plate(ctx, 18, VIEW_H - 76, 340, 56, walker.carry ? HERO_COLOUR : '#a08a6a');
+  plate(ctx, 16, VIEW_H - 74, 392, 58, walker.carry ? HERO_COLOUR : DIM);
 
   const held = walker.carry ? HERO_COLOUR : INK;
   const state = walker.carry
     ? 'a block in hand: dig under it or lay it again'
     : 'left click reads a glyph, SPACE forges a word';
 
-  write(ctx, state, 32, VIEW_H - 47, 15, held);
-  write(ctx, 'A / D step, SPACE leaps a chasm, right click spirals', 32, VIEW_H - 28, 15, DIM);
+  write(ctx, state, 30, VIEW_H - 45, 16, held);
+  write(ctx, 'right click spirals a head · A / D step · keep the gate bare', 30, VIEW_H - 25, 14, DIM);
 }
 
 // The latest event, in a strip above the help.
@@ -90,26 +114,37 @@ function latestEvent(ctx, run) {
   ctx.globalAlpha = Math.min(1, run.lineT * 2);
   ctx.textAlign = 'center';
 
+  const width = 470;
+  const left = 430 - width / 2;
+
   ctx.fillStyle = CARD;
-  ctx.fillRect(VIEW_W / 2 - 240, VIEW_H - 140, 480, 32);
+  ctx.fillRect(left, VIEW_H - 128, width, 34);
+  ctx.strokeStyle = DUSK;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(left, VIEW_H - 128, width, 34);
 
   ctx.fillStyle = INK;
   ctx.font = `bold 16px ${FACE}`;
-  ctx.fillText(run.line, VIEW_W / 2, VIEW_H - 118);
+  ctx.fillText(run.line, 430, VIEW_H - 105);
 
   ctx.restore();
 }
 
-export function drawHud(ctx, run) {
-  ctx.save();
-  ctx.textAlign = 'left';
+// The dusk's last bite, stated under the score so the two always read together.
+function lastBite(ctx, run) {
+  if (!run.bite) return;
 
+  write(ctx, 'last bite', LEFT + 12, 284, 14, DIM);
+  write(ctx, `pillar ${run.bite.x + 1}, its head`, LEFT + 12, 304, 15, DUSK, 'bold');
+}
+
+export function drawHud(ctx, run) {
   oneicles(ctx, run);
   score(ctx, run);
+  lastBite(ctx, run);
+  clock(ctx, run);
   drawRunebook(ctx, run);
   controls(ctx, run.walker);
-
-  ctx.restore();
 
   latestEvent(ctx, run);
 }
